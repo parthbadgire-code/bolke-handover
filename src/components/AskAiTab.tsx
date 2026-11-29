@@ -55,6 +55,7 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
   const [isListening, setIsListening] = useState(false);
 
   const recRef = useRef<SpeechRecognitionLike | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -362,12 +363,22 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
         </button>
 
         <input
+          ref={inputRef}
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about pending tasks, CNC Machine #4, Bed 12, Forklift..."
+          placeholder="Ask by voice, Wispr Flow (Fn), or text: CNC Machine #4, Bed 12..."
           className="min-h-[48px] flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-400"
         />
+
+        <button
+          type="button"
+          onClick={() => inputRef.current?.focus()}
+          className="hidden min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 px-3 text-xs font-bold text-cyan-200 hover:bg-cyan-500/20 sm:flex"
+          title="Focus input for Wispr Flow Desktop (Fn) push-to-talk dictation"
+        >
+          Wispr Fn
+        </button>
 
         <button
           type="submit"

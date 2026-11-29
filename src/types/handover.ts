@@ -118,10 +118,13 @@ export interface EngineStatus {
   label: string;
   hasApiKey: boolean;
   hasServerStt: boolean;
+  hasWisprKey: boolean;
+  sttLabel: string;
 }
 
 export interface RuntimeSettings {
   preferredProvider: AIProviderChoice;
+  wisprApiKey: string;
   geminiApiKey: string;
   geminiModel: string;
   openaiApiKey: string;
@@ -132,10 +135,13 @@ export interface RuntimeSettings {
   ollamaModel: string;
   operatorName: string;
   customDepartments: string[];
+  customDictionary: string[];
 }
 
 export interface PublicSettingsSummary {
   preferredProvider: AIProviderChoice;
+  hasWisprKey: boolean;
+  wisprKeyMasked: string;
   hasGeminiKey: boolean;
   geminiKeyMasked: string;
   geminiModel: string;
@@ -149,7 +155,9 @@ export interface PublicSettingsSummary {
   ollamaModel: string;
   operatorName: string;
   customDepartments: string[];
+  customDictionary: string[];
   envKeysDetected: {
+    wispr: boolean;
     gemini: boolean;
     openai: boolean;
     groq: boolean;

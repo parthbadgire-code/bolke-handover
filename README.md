@@ -1,8 +1,21 @@
 # Bolke Handover — Voice-First Shift Handover Platform
 
-> **Built for Build for Bharat** — Multilingual, voice-first shift continuity for Indian frontline workplaces: factories, hospitals, warehouses, and hotels.
+> **Built for Scaler × Wispr Flow ("India Runs on Voice")** — Multilingual, voice-first shift continuity for Indian frontline workplaces: factories, hospitals, warehouses, and hotels.
 
 Frontline supervisors at shift change rarely have time to type long English reports on a desktop. **Bolke Handover** lets outgoing staff speak naturally in **English, Hinglish, Hindi (हिन्दी), Marathi (मराठी), or Tamil (தமிழ்)**, structures the spoken update into actionable tasks, equipment faults, and critical safety warnings, and lets incoming staff **listen**, **translate**, **acknowledge**, and **query** shift logs hands-free.
+
+---
+
+## Scaler × Wispr Flow Integration
+
+Bolke Handover natively integrates **Wispr Flow** in two complementary ways so it works both **with a Wispr Flow Developer Key** and **immediately with Wispr Flow Desktop (zero key)**:
+
+1. **Wispr Flow Voice Interface API (`platform-api.wisprflow.ai`)**:
+   - **16kHz Mono PCM16 WAV Pipeline**: Browser microphone recordings (`MediaRecorder`) and uploaded voice notes are converted client-side into Base64 16kHz PCM16 WAV (`src/lib/audio-wav.ts`), matching Wispr Flow's REST API format (`POST /api/v1/dash/api`).
+   - **Cold-Start Warmup**: Tapping the microphone fires a non-blocking warmup (`GET /api/v1/dash/warmup_dash` via `POST /api/transcribe/warmup`).
+   - **Context-Aware `dictionary_context` & Continuation**: Every call automatically injects active facility terminology, custom jargon, and live equipment/patient names (`src/lib/wispr-dictionary.ts`) plus `textbox_contents.before_text` so code-switched Hinglish machine IDs (`CNC Machine #4`, `ICU-B`, `Cold-chain`, `SpO2`) transcribe with auto-edits and high precision.
+2. **Wispr Flow Desktop Push-to-Talk (`Fn`) Mode**:
+   - Click **"Dictate with Wispr Flow Desktop (`Fn`)"** in **Record Handover** (or **Wispr Fn** in **Ask AI**), hold `Fn`, and speak naturally—Wispr Flow auto-edits filler words and mid-sentence corrections straight into the transcript, with an optional **Auto-Structure on Pause (1.8s)** trigger and 1-click **Copy Terms for Wispr Flow App**.
 
 ---
 

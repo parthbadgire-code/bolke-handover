@@ -98,7 +98,7 @@ export function TopNavHeader({
                   <button
                     type="button"
                     onClick={onOpenSettings}
-                    title="Click to configure Live AI Provider or API Key"
+                    title="Click to configure Wispr Flow & AI Providers"
                     className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
                       engineStatus.hasApiKey
                         ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
@@ -108,9 +108,22 @@ export function TopNavHeader({
                     <Cpu className="h-3 w-3" />
                     {engineStatus.label}
                   </button>
+                  <button
+                    type="button"
+                    onClick={onOpenSettings}
+                    title="Active Speech-to-Text Engine"
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                      engineStatus.hasWisprKey
+                        ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-200 hover:bg-cyan-500/25"
+                        : "border-slate-700 bg-slate-900/90 text-slate-300 hover:border-cyan-500/40"
+                    }`}
+                  >
+                    <Mic className="h-3 w-3 text-cyan-400" />
+                    {engineStatus.sttLabel}
+                  </button>
                 </div>
                 <p className="text-xs text-slate-400">
-                  Voice-First Shift Continuity • Build for Bharat
+                  Voice-First Shift Continuity • Scaler × Wispr Flow (&quot;India Runs on Voice&quot;)
                 </p>
               </div>
             </div>

@@ -3,10 +3,14 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   AlertOctagon,
+  BookOpen,
+  Check,
   CheckCircle2,
   ClipboardCheck,
   Clock,
+  Copy,
   FileAudio,
+  Keyboard,
   Loader2,
   Mic,
   MicOff,
@@ -37,6 +41,7 @@ import {
   getSpeechLocale,
 } from "@/lib/presets-and-i18n";
 import { convertAudioBlobToWav16k } from "@/lib/audio-wav";
+import { buildWisprDictionaryContext } from "@/lib/wispr-dictionary";
 
 interface RecordHandoverTabProps {
   department: FacilityDepartment;
@@ -44,6 +49,10 @@ interface RecordHandoverTabProps {
   language: AppLanguage;
   defaultOperatorName: string;
   hasServerStt: boolean;
+  hasWisprKey: boolean;
+  handovers: HandoverRecord[];
+  customDictionary: string[];
+  onUpdateCustomDictionary: (terms: string[]) => Promise<void>;
   onSelectPresetContext: (
     dept: FacilityDepartment,
     shift: ShiftType,
@@ -85,6 +94,10 @@ export function RecordHandoverTab({
   language,
   defaultOperatorName,
   hasServerStt,
+  hasWisprKey,
+  handovers,
+  customDictionary,
+  onUpdateCustomDictionary,
   onSelectPresetContext,
   onHandoverPublished,
 }: RecordHandoverTabProps) {
@@ -108,6 +121,12 @@ export function RecordHandoverTab({
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [sttNotice, setSttNotice] = useState<string | null>(null);
 
+  const [wisprDesktopMode, setWisprDesktopMode] = useState(false);
+  const [autoStructureOnPause, setAutoStructureOnPause] = useState(false);
+  const [showDictDrawer, setShowDictDrawer] = useState(false);
+  const [newDictTerm, setNewDictTerm] = useState("");
+  const [copiedDict, setCopiedDict] = useState(false);
+
   const [isStructuring, setIsStructuring] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -123,6 +142,13 @@ export function RecordHandoverTab({
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const isRecordingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const transcriptRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const dictionaryTerms = buildWisprDictionaryContext(
+    department,
+    handovers,
+    customDictionary
+  );
 
   useEffect(() => {
     setPreviewLang(language);
@@ -143,6 +169,20 @@ export function RecordHandoverTab({
       if (audioPreviewUrl) URL.revokeObjectURL(audioPreviewUrl);
     };
   }, [audioPreviewUrl]);
+
+  useEffect(() => {
+    if (!wisprDesktopMode || !autoStructureOnPause || isStructuring || draft) {
+      return;
+    }
+    const wordCount = transcript.trim().split(/\s+/).filter(Boolean).length;
+    if (wordCount < 6) return;
+
+    const timer = setTimeout(() => {
+      handleStructure();
+    }, 1800);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [transcript, wisprDesktopMode, autoStructureOnPause]);
 
   const cleanupAudioVisuals = () => {
     if (animFrameRef.current !== null) {
@@ -189,6 +229,7 @@ export function RecordHandoverTab({
     if (hasServerStt) {
       setIsTranscribing(true);
       try {
+        const currentBeforeText = transcript.trim();
         const fd = new FormData();
         fd.append(
           "audio",
@@ -196,6 +237,10 @@ export function RecordHandoverTab({
           finalBlob.type.includes("wav") ? "recording.wav" : filenameHint
         );
         fd.append("language", language);
+        fd.append("department", department);
+        if (currentBeforeText) {
+          fd.append("beforeText", currentBeforeText);
+        }
 
         const res = await fetch("/api/transcribe", {
           method: "POST",
@@ -203,8 +248,24 @@ export function RecordHandoverTab({
         });
         const data = await res.json();
         if (res.ok && data.transcript) {
-          setTranscript(data.transcript);
-          setSttNotice(`Transcribed via ${data.providerUsed}`);
+          setTranscript((prev) =>
+            data.appendMode && prev.trim()
+              ? `${prev.trim()} ${data.transcript}`
+              : data.transcript
+          );
+          if (data.wisprMeta) {
+            const ms = data.wisprMeta.totalTimeMs
+              ? ` • ${data.wisprMeta.totalTimeMs}ms`
+              : "";
+            const dict = data.wisprMeta.dictionaryCount
+              ? ` • ${data.wisprMeta.dictionaryCount} context terms`
+              : "";
+            setSttNotice(
+              `Transcribed via ${data.providerUsed}${ms} • Auto-Edited${dict}`
+            );
+          } else {
+            setSttNotice(`Transcribed via ${data.providerUsed}`);
+          }
         } else if (data.reason === "stt_failed" && data.detail) {
           setMicWarning(`Server transcription notice: ${data.detail}`);
         }
@@ -259,6 +320,12 @@ export function RecordHandoverTab({
     if (isRecording) {
       stopRecording();
       return;
+    }
+
+    if (hasWisprKey) {
+      fetch("/api/transcribe/warmup", { method: "POST" }).catch(
+        () => undefined
+      );
     }
 
     if (!navigator.mediaDevices?.getUserMedia) {
@@ -803,16 +870,193 @@ export function RecordHandoverTab({
               </div>
             )}
 
+            {/* Wispr Flow Desktop Dictation Bar + Domain Dictionary */}
+            <div className="rounded-xl border border-cyan-500/30 bg-cyan-950/15 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !wisprDesktopMode;
+                      setWisprDesktopMode(next);
+                      if (next) {
+                        setTimeout(() => transcriptRef.current?.focus(), 40);
+                      }
+                    }}
+                    className={`flex min-h-[40px] items-center gap-2 rounded-lg border px-3 text-xs font-bold transition ${
+                      wisprDesktopMode
+                        ? "border-cyan-400 bg-cyan-500 text-slate-950"
+                        : "border-cyan-500/40 bg-slate-900 text-cyan-200 hover:bg-cyan-500/20"
+                    }`}
+                  >
+                    <Keyboard className="h-4 w-4" />
+                    {wisprDesktopMode
+                      ? "Wispr Flow Desktop Active (Hold Fn)"
+                      : "Dictate with Wispr Flow Desktop (Fn)"}
+                  </button>
+
+                  {wisprDesktopMode && (
+                    <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200">
+                      <input
+                        type="checkbox"
+                        checked={autoStructureOnPause}
+                        onChange={(e) =>
+                          setAutoStructureOnPause(e.target.checked)
+                        }
+                        className="accent-cyan-400"
+                      />
+                      Auto-Structure on Pause (1.8s)
+                    </label>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowDictDrawer((v) => !v)}
+                  className="flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs font-semibold text-slate-200 hover:border-cyan-400"
+                >
+                  <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
+                  Domain Dictionary ({dictionaryTerms.length})
+                </button>
+              </div>
+
+              {wisprDesktopMode && (
+                <p className="mt-2 text-[11px] text-cyan-200/85">
+                  Cursor is locked in the transcript box below. Hold{" "}
+                  <kbd className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-cyan-300">
+                    Fn
+                  </kbd>{" "}
+                  (Mac) or{" "}
+                  <kbd className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-cyan-300">
+                    Ctrl+Win
+                  </kbd>{" "}
+                  (Windows) to speak in Hinglish, Hindi, Marathi, Tamil, or
+                  English using Wispr Flow&apos;s auto-edit dictation.
+                </p>
+              )}
+
+              {showDictDrawer && (
+                <div className="mt-3 space-y-2.5 border-t border-cyan-500/20 pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-slate-300">
+                      Injected as Wispr Flow{" "}
+                      <code className="text-cyan-300">dictionary_context</code>{" "}
+                      for {department}:
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(
+                          dictionaryTerms.join(", ")
+                        );
+                        setCopiedDict(true);
+                        setTimeout(() => setCopiedDict(false), 2000);
+                      }}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2.5 text-[11px] font-bold text-cyan-200 hover:bg-cyan-500/25"
+                    >
+                      {copiedDict ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          Copied!
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          Copy Terms for Wispr Flow App
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {dictionaryTerms.map((term) => {
+                      const isCustom = customDictionary.includes(term);
+                      return (
+                        <span
+                          key={term}
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                            isCustom
+                              ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-200"
+                              : "border-slate-700 bg-slate-900 text-slate-300"
+                          }`}
+                        >
+                          {term}
+                          {isCustom && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onUpdateCustomDictionary(
+                                  customDictionary.filter((t) => t !== term)
+                                )
+                              }
+                              className="ml-0.5 text-slate-400 hover:text-red-400"
+                              aria-label={`Remove ${term}`}
+                            >
+                              ×
+                            </button>
+                          )}
+                        </span>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={newDictTerm}
+                      onChange={(e) => setNewDictTerm(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          const clean = newDictTerm.trim();
+                          if (clean && !customDictionary.includes(clean)) {
+                            onUpdateCustomDictionary([
+                              ...customDictionary,
+                              clean,
+                            ]);
+                          }
+                          setNewDictTerm("");
+                        }
+                      }}
+                      placeholder="Add plant/ward term (e.g., Boiler #7, Troponin-I)..."
+                      className="min-h-[38px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const clean = newDictTerm.trim();
+                        if (clean && !customDictionary.includes(clean)) {
+                          onUpdateCustomDictionary([
+                            ...customDictionary,
+                            clean,
+                          ]);
+                        }
+                        setNewDictTerm("");
+                      }}
+                      className="min-h-[38px] rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25"
+                    >
+                      + Add Term
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                Shift Transcript (Live Speech, Transcribed Audio, or Manual Edit)
+                Shift Transcript (Wispr Flow Dictation, Transcribed Audio, or Manual Edit)
               </span>
               <textarea
+                ref={transcriptRef}
                 rows={5}
                 value={transcript}
                 onChange={(e) => setTranscript(e.target.value)}
-                placeholder="Tap the mic to speak in English, Hinglish, Hindi, Marathi, or Tamil — or type/paste your real shift update here..."
-                className="min-h-[140px] w-full rounded-xl border border-slate-700 bg-slate-950/80 p-4 text-sm leading-relaxed text-white placeholder-slate-500 outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-500/20"
+                placeholder="Tap the mic, hold Fn with Wispr Flow Desktop, or type your shift update in English, Hinglish, Hindi, Marathi, or Tamil..."
+                className={`min-h-[140px] w-full rounded-xl border bg-slate-950/80 p-4 text-sm leading-relaxed text-white placeholder-slate-500 outline-none transition focus:ring-2 ${
+                  wisprDesktopMode
+                    ? "border-cyan-400 ring-2 ring-cyan-500/30"
+                    : "border-slate-700 focus:border-sky-400 focus:ring-sky-500/20"
+                }`}
               />
             </label>
 

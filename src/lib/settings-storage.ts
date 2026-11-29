@@ -9,6 +9,7 @@ import {
 
 const DEFAULT_SETTINGS: RuntimeSettings = {
   preferredProvider: "auto",
+  wisprApiKey: "",
   geminiApiKey: "",
   geminiModel: "gemini-4-hydrogen",
   openaiApiKey: "",
@@ -19,6 +20,7 @@ const DEFAULT_SETTINGS: RuntimeSettings = {
   ollamaModel: "",
   operatorName: "Shift Supervisor",
   customDepartments: [],
+  customDictionary: [],
 };
 
 export function getDataDir(): string {
@@ -37,6 +39,8 @@ export function isValidSecret(val: string | undefined): boolean {
   if (lower.startsWith("your_")) return false;
   if (trimmed === "your_gemini_api_key_here") return false;
   if (trimmed === "your_openai_api_key_here") return false;
+  if (trimmed === "your_wispr_flow_api_key_here") return false;
+  if (trimmed === "your_groq_api_key_here") return false;
   return true;
 }
 
@@ -60,6 +64,11 @@ export async function readRuntimeSettings(): Promise<RuntimeSettings> {
             (d): d is string => typeof d === "string" && d.trim().length > 0
           )
         : [],
+      customDictionary: Array.isArray(parsed.customDictionary)
+        ? parsed.customDictionary.filter(
+            (t): t is string => typeof t === "string" && t.trim().length > 0
+          )
+        : [],
     };
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -68,6 +77,9 @@ export async function readRuntimeSettings(): Promise<RuntimeSettings> {
 
 export async function getEffectiveSettings(): Promise<RuntimeSettings> {
   const stored = await readRuntimeSettings();
+  const envWispr = isValidSecret(process.env.WISPR_API_KEY)
+    ? process.env.WISPR_API_KEY!.trim()
+    : "";
   const envGemini = isValidSecret(process.env.GEMINI_API_KEY)
     ? process.env.GEMINI_API_KEY!.trim()
     : "";
@@ -81,6 +93,9 @@ export async function getEffectiveSettings(): Promise<RuntimeSettings> {
 
   return {
     ...stored,
+    wisprApiKey: isValidSecret(stored.wisprApiKey)
+      ? stored.wisprApiKey.trim()
+      : envWispr,
     geminiApiKey: isValidSecret(stored.geminiApiKey)
       ? stored.geminiApiKey.trim()
       : envGemini,
@@ -90,12 +105,14 @@ export async function getEffectiveSettings(): Promise<RuntimeSettings> {
     groqApiKey: isValidSecret(stored.groqApiKey)
       ? stored.groqApiKey.trim()
       : envGroq,
-    ollamaBaseUrl: stored.ollamaBaseUrl?.trim() || envOllama || "http://127.0.0.1:11434",
+    ollamaBaseUrl:
+      stored.ollamaBaseUrl?.trim() || envOllama || "http://127.0.0.1:11434",
   };
 }
 
 export async function writeRuntimeSettings(
   updates: Partial<RuntimeSettings> & {
+    clearWisprKey?: boolean;
     clearGeminiKey?: boolean;
     clearOpenAIKey?: boolean;
     clearGroqKey?: boolean;
@@ -128,7 +145,26 @@ export async function writeRuntimeSettings(
           )
         )
       : current.customDepartments,
+    customDictionary: Array.isArray(updates.customDictionary)
+      ? Array.from(
+          new Set(
+            updates.customDictionary
+              .map((t) => t.trim())
+              .filter((t) => t.length > 0)
+          )
+        )
+      : current.customDictionary,
   };
+
+  if (updates.clearWisprKey) {
+    next.wisprApiKey = "";
+  } else if (
+    typeof updates.wisprApiKey === "string" &&
+    updates.wisprApiKey.trim() &&
+    !updates.wisprApiKey.includes("••••")
+  ) {
+    next.wisprApiKey = updates.wisprApiKey.trim();
+  }
 
   if (updates.clearGeminiKey) {
     next.geminiApiKey = "";
@@ -170,6 +206,8 @@ export async function getPublicSettingsSummary(): Promise<PublicSettingsSummary>
   const effective = await getEffectiveSettings();
   return {
     preferredProvider: effective.preferredProvider,
+    hasWisprKey: isValidSecret(effective.wisprApiKey),
+    wisprKeyMasked: maskSecret(effective.wisprApiKey),
     hasGeminiKey: isValidSecret(effective.geminiApiKey),
     geminiKeyMasked: maskSecret(effective.geminiApiKey),
     geminiModel: effective.geminiModel,
@@ -183,7 +221,9 @@ export async function getPublicSettingsSummary(): Promise<PublicSettingsSummary>
     ollamaModel: effective.ollamaModel,
     operatorName: effective.operatorName,
     customDepartments: effective.customDepartments,
+    customDictionary: effective.customDictionary,
     envKeysDetected: {
+      wispr: isValidSecret(process.env.WISPR_API_KEY),
       gemini: isValidSecret(process.env.GEMINI_API_KEY),
       openai: isValidSecret(process.env.OPENAI_API_KEY),
       groq: isValidSecret(process.env.GROQ_API_KEY),

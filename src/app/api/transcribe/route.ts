@@ -1,12 +1,22 @@
 import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
 import { getEffectiveSettings, isValidSecret } from "@/lib/settings-storage";
+import { readHandovers } from "@/lib/storage";
+import {
+  buildWisprDictionaryContext,
+  mapAppLanguageToWisprCodes,
+} from "@/lib/wispr-dictionary";
+import { AppLanguage, FacilityDepartment } from "@/types/handover";
 
 export async function POST(req: NextRequest) {
   try {
     const formData = await req.formData();
     const file = formData.get("audio");
-    const language = String(formData.get("language") || "hinglish");
+    const language = (String(formData.get("language") || "hinglish") as AppLanguage);
+    const department = (String(
+      formData.get("department") || "Factory Floor (Plant A)"
+    ) as FacilityDepartment);
+    const beforeText = String(formData.get("beforeText") || "").trim();
 
     if (!(file instanceof File) || file.size === 0) {
       return NextResponse.json(
@@ -16,15 +26,88 @@ export async function POST(req: NextRequest) {
     }
 
     const settings = await getEffectiveSettings();
+    const hasWispr = isValidSecret(settings.wisprApiKey);
     const hasGemini = isValidSecret(settings.geminiApiKey);
     const hasGroq = isValidSecret(settings.groqApiKey);
     const hasOpenAI = isValidSecret(settings.openaiApiKey);
 
-    if (!hasGemini && !hasGroq && !hasOpenAI) {
+    if (!hasWispr && !hasGemini && !hasGroq && !hasOpenAI) {
       return NextResponse.json({
         transcript: null,
         reason: "no_stt_provider",
       });
+    }
+
+    // 1. Priority #1: Wispr Flow Voice Interface API (16kHz WAV + domain dictionary_context)
+    let lastError = "";
+    if (hasWispr) {
+      try {
+        const handovers = await readHandovers().catch(() => []);
+        const dictionaryContext = buildWisprDictionaryContext(
+          department,
+          handovers,
+          settings.customDictionary
+        );
+        const wavBytes = Buffer.from(await file.arrayBuffer());
+        const base64Audio = wavBytes.toString("base64");
+
+        const wisprRes = await fetch(
+          "https://platform-api.wisprflow.ai/api/v1/dash/api",
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${settings.wisprApiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              audio: base64Audio,
+              language: mapAppLanguageToWisprCodes(language),
+              context: {
+                app: {
+                  type: "other",
+                },
+                dictionary_context: dictionaryContext,
+                textbox_contents: {
+                  before_text: beforeText ? `${beforeText} ` : "",
+                  selected_text: "",
+                  after_text: "",
+                },
+              },
+            }),
+            signal: AbortSignal.timeout(25000),
+          }
+        );
+
+        if (wisprRes.ok) {
+          const wisprData = (await wisprRes.json()) as {
+            id?: string;
+            text?: string;
+            detected_language?: string;
+            total_time?: number;
+            generated_tokens?: number;
+          };
+          if (wisprData.text?.trim()) {
+            return NextResponse.json({
+              transcript: wisprData.text.trim(),
+              appendMode: Boolean(beforeText),
+              providerUsed: "Wispr Flow Voice API",
+              wisprMeta: {
+                id: wisprData.id,
+                detectedLanguage: wisprData.detected_language,
+                totalTimeMs: wisprData.total_time,
+                tokens: wisprData.generated_tokens,
+                dictionaryCount: dictionaryContext.length,
+              },
+            });
+          }
+        } else {
+          const errBody = await wisprRes.text().catch(() => "");
+          lastError = `Wispr Flow API HTTP ${wisprRes.status}: ${errBody.slice(0, 140)}`;
+        }
+      } catch (err) {
+        lastError =
+          err instanceof Error ? err.message : "Wispr Flow API request failed";
+      }
     }
 
     const langHint =
@@ -38,16 +121,17 @@ export async function POST(req: NextRequest) {
               ? "Hinglish (Hindi + English)"
               : "Indian English";
 
-    // Priority respects user's chosen provider if it supports audio, else Groq -> Gemini -> OpenAI
+    // 2. Fallback order: user's preferred LLM audio provider -> Gemini -> Groq -> OpenAI
     const tryOrder: Array<"gemini" | "groq" | "openai"> = [];
-    if (settings.preferredProvider === "gemini" && hasGemini) tryOrder.push("gemini");
+    if (settings.preferredProvider === "gemini" && hasGemini)
+      tryOrder.push("gemini");
     if (settings.preferredProvider === "groq" && hasGroq) tryOrder.push("groq");
-    if (settings.preferredProvider === "openai" && hasOpenAI) tryOrder.push("openai");
+    if (settings.preferredProvider === "openai" && hasOpenAI)
+      tryOrder.push("openai");
     if (hasGemini && !tryOrder.includes("gemini")) tryOrder.push("gemini");
     if (hasGroq && !tryOrder.includes("groq")) tryOrder.push("groq");
     if (hasOpenAI && !tryOrder.includes("openai")) tryOrder.push("openai");
 
-    let lastError = "";
     for (const provider of tryOrder) {
       try {
         if (provider === "gemini") {
@@ -91,7 +175,8 @@ export async function POST(req: NextRequest) {
               if (transcript) {
                 return NextResponse.json({
                   transcript,
-                  providerUsed: `gemini (${modelName})`,
+                  appendMode: Boolean(beforeText),
+                  providerUsed: `Gemini (${modelName})`,
                 });
               }
             } catch (err) {
@@ -124,7 +209,8 @@ export async function POST(req: NextRequest) {
             if (data.text?.trim()) {
               return NextResponse.json({
                 transcript: data.text.trim(),
-                providerUsed: "groq (whisper-large-v3-turbo)",
+                appendMode: Boolean(beforeText),
+                providerUsed: "Groq (whisper-large-v3-turbo)",
               });
             }
           } else {
@@ -152,7 +238,8 @@ export async function POST(req: NextRequest) {
             if (data.text?.trim()) {
               return NextResponse.json({
                 transcript: data.text.trim(),
-                providerUsed: "openai (whisper-1)",
+                appendMode: Boolean(beforeText),
+                providerUsed: "OpenAI (whisper-1)",
               });
             }
           } else {

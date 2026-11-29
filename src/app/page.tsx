@@ -24,6 +24,8 @@ const DEFAULT_ENGINE_STATUS: EngineStatus = {
   label: "Engine: Local Smart Parser (No-Key Mode)",
   hasApiKey: false,
   hasServerStt: false,
+  hasWisprKey: false,
+  sttLabel: "Wispr Desktop (Fn) / Browser STT",
 };
 
 export default function HomePage() {
@@ -40,6 +42,7 @@ export default function HomePage() {
   );
   const [operatorName, setOperatorName] = useState("Shift Supervisor");
   const [customDepartments, setCustomDepartments] = useState<string[]>([]);
+  const [customDictionary, setCustomDictionary] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -64,6 +67,7 @@ export default function HomePage() {
           const s = sData.settings as PublicSettingsSummary;
           setOperatorName(s.operatorName || "Shift Supervisor");
           setCustomDepartments(s.customDepartments || []);
+          setCustomDictionary(s.customDictionary || []);
         }
         if (sData.engineStatus) {
           setEngineStatus(sData.engineStatus);
@@ -187,6 +191,17 @@ export default function HomePage() {
                 language={language}
                 defaultOperatorName={operatorName}
                 hasServerStt={engineStatus.hasServerStt}
+                hasWisprKey={engineStatus.hasWisprKey}
+                handovers={handovers}
+                customDictionary={customDictionary}
+                onUpdateCustomDictionary={async (nextTerms) => {
+                  setCustomDictionary(nextTerms);
+                  await fetch("/api/settings", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ customDictionary: nextTerms }),
+                  });
+                }}
                 onSelectPresetContext={(dept, sh, lang) => {
                   setDepartment(dept);
                   setShift(sh);
@@ -227,6 +242,7 @@ export default function HomePage() {
           setEngineStatus(nextEngine);
           setOperatorName(nextSettings.operatorName || "Shift Supervisor");
           setCustomDepartments(nextSettings.customDepartments || []);
+          setCustomDictionary(nextSettings.customDictionary || []);
         }}
         onResetDemoData={handleResetDemoData}
         onClearSampleData={handleClearSampleData}

@@ -89,10 +89,21 @@ async function resolveActiveProvider(
 
 export async function getEngineStatus(): Promise<EngineStatus> {
   const resolved = await resolveActiveProvider();
+  const hasWispr = isValidSecret(resolved.settings.wisprApiKey);
   const hasGemini = isValidSecret(resolved.settings.geminiApiKey);
   const hasOpenAI = isValidSecret(resolved.settings.openaiApiKey);
   const hasGroq = isValidSecret(resolved.settings.groqApiKey);
-  const hasServerStt = hasGemini || hasOpenAI || hasGroq;
+  const hasServerStt = hasWispr || hasGemini || hasOpenAI || hasGroq;
+
+  const sttLabel = hasWispr
+    ? "Wispr Flow Voice API"
+    : hasGemini
+      ? "Gemini Audio STT"
+      : hasGroq
+        ? "Groq Whisper STT"
+        : hasOpenAI
+          ? "OpenAI Whisper STT"
+          : "Wispr Desktop (Fn) / Browser STT";
 
   if (resolved.provider === "local-nlp") {
     return {
@@ -101,6 +112,8 @@ export async function getEngineStatus(): Promise<EngineStatus> {
       label: "Engine: Local Smart Parser (No-Key Mode)",
       hasApiKey: false,
       hasServerStt,
+      hasWisprKey: hasWispr,
+      sttLabel,
     };
   }
 
@@ -112,6 +125,8 @@ export async function getEngineStatus(): Promise<EngineStatus> {
     label: `Engine: Live LLM (${providerTag})`,
     hasApiKey: true,
     hasServerStt,
+    hasWisprKey: hasWispr,
+    sttLabel,
   };
 }
 
@@ -639,6 +654,51 @@ export async function testProviderConnection(
   message: string;
 }> {
   const start = Date.now();
+  if (overrideProvider === "wispr") {
+    const settings = await getEffectiveSettings();
+    if (!isValidSecret(settings.wisprApiKey)) {
+      return {
+        ok: false,
+        provider: "wispr",
+        latencyMs: 0,
+        message: "Wispr Flow API key is not set yet. Save your fl-... key first or use Wispr Flow Desktop (Fn) mode.",
+      };
+    }
+    try {
+      const res = await fetch(
+        "https://platform-api.wisprflow.ai/api/v1/dash/warmup_dash",
+        {
+          method: "GET",
+          headers: { Authorization: `Bearer ${settings.wisprApiKey}` },
+          signal: AbortSignal.timeout(5000),
+        }
+      );
+      if (!res.ok) {
+        const body = await res.text().catch(() => "");
+        return {
+          ok: false,
+          provider: "wispr",
+          latencyMs: Date.now() - start,
+          message: `Wispr Flow API returned HTTP ${res.status}: ${body.slice(0, 120)}`,
+        };
+      }
+      return {
+        ok: true,
+        provider: "wispr",
+        model: "Wispr Flow Voice API",
+        latencyMs: Date.now() - start,
+        message: `Connected cleanly to Wispr Flow Voice API (warmup OK in ${Date.now() - start}ms).`,
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        provider: "wispr",
+        latencyMs: Date.now() - start,
+        message: err instanceof Error ? err.message : "Wispr Flow test failed",
+      };
+    }
+  }
+
   const resolved = await resolveActiveProvider(overrideProvider);
   if (resolved.provider === "local-nlp") {
     return {

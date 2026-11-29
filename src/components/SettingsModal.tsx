@@ -58,6 +58,7 @@ export function SettingsModal({
   const [preferredProvider, setPreferredProvider] =
     useState<AIProviderChoice>("auto");
   const [operatorName, setOperatorName] = useState("Shift Supervisor");
+  const [wisprApiKey, setWisprApiKey] = useState("");
   const [geminiApiKey, setGeminiApiKey] = useState("");
   const [geminiModel, setGeminiModel] = useState("gemini-4-hydrogen");
   const [openaiApiKey, setOpenaiApiKey] = useState("");
@@ -95,6 +96,7 @@ export function SettingsModal({
           setOllamaBaseUrl(s.ollamaBaseUrl || "http://127.0.0.1:11434");
           setOllamaModel(s.ollamaModel || "");
           setCustomDepartments(s.customDepartments || []);
+          setWisprApiKey("");
           setGeminiApiKey("");
           setOpenaiApiKey("");
           setGroqApiKey("");
@@ -123,6 +125,7 @@ export function SettingsModal({
         body: JSON.stringify({
           preferredProvider,
           operatorName,
+          wisprApiKey: wisprApiKey || undefined,
           geminiApiKey: geminiApiKey || undefined,
           geminiModel,
           openaiApiKey: openaiApiKey || undefined,
@@ -139,6 +142,7 @@ export function SettingsModal({
       if (res.ok) {
         setSummary(data.settings);
         setOllamaModels(data.ollamaModels || []);
+        setWisprApiKey("");
         setGeminiApiKey("");
         setOpenaiApiKey("");
         setGroqApiKey("");
@@ -314,6 +318,69 @@ export function SettingsModal({
                     </>
                   )}
                 </button>
+              </div>
+
+              {/* Wispr Flow Voice Interface API */}
+              <div className="rounded-xl border border-cyan-500/35 bg-cyan-950/15 p-3">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-bold text-cyan-300">
+                    Wispr Flow API Key (platform.wisprflow.ai • Priority #1 Voice STT)
+                  </span>
+                  {summary?.hasWisprKey && (
+                    <span className="flex items-center gap-2 text-emerald-400">
+                      Saved ({summary.wisprKeyMasked})
+                      <button
+                        type="button"
+                        onClick={() => saveConfig({ clearWisprKey: true })}
+                        className="text-red-400 underline hover:text-red-300"
+                      >
+                        Clear
+                      </button>
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type={showKeys ? "text" : "password"}
+                    value={wisprApiKey}
+                    onChange={(e) => setWisprApiKey(e.target.value)}
+                    placeholder={
+                      summary?.hasWisprKey
+                        ? "Enter new Wispr key to replace saved key"
+                        : "fl-... (or leave blank to use Wispr Flow Desktop Fn dictation)"
+                    }
+                    className="min-h-[42px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
+                  />
+                  <button
+                    type="button"
+                    disabled={testing || saving}
+                    onClick={async () => {
+                      setTesting(true);
+                      setTestResult(null);
+                      try {
+                        await saveConfig();
+                        const res = await fetch("/api/settings/test", {
+                          method: "POST",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ provider: "wispr" }),
+                        });
+                        const data = await res.json();
+                        setTestResult({
+                          ok: Boolean(data.ok),
+                          message: data.message || "Wispr test complete",
+                        });
+                      } finally {
+                        setTesting(false);
+                      }
+                    }}
+                    className="min-h-[42px] shrink-0 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-50"
+                  >
+                    Test Wispr Key
+                  </button>
+                </div>
+                <p className="mt-1.5 text-[11px] text-cyan-100/70">
+                  No key yet? Use Wispr Flow Desktop (hold <kbd className="rounded bg-slate-900 px-1 py-0.5 text-cyan-300">Fn</kbd>) right inside Record Handover or Ask AI.
+                </p>
               </div>
 
               {/* Gemini */}
