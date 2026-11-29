@@ -4,10 +4,12 @@ import React from "react";
 import {
   ClipboardList,
   Cpu,
+  LogOut,
   MessageSquareText,
   Mic,
   Settings,
   ShieldAlert,
+  User,
 } from "lucide-react";
 import {
   AppLanguage,
@@ -32,6 +34,8 @@ interface TopNavHeaderProps {
   engineStatus: EngineStatus;
   criticalAlertCount: number;
   onOpenSettings: () => void;
+  authUser?: { name: string; email: string } | null;
+  onLogout?: () => void;
 }
 
 export function TopNavHeader({
@@ -47,6 +51,8 @@ export function TopNavHeader({
   engineStatus,
   criticalAlertCount,
   onOpenSettings,
+  authUser,
+  onLogout,
 }: TopNavHeaderProps) {
   const allDepartments = Array.from(
     new Set([...DEPARTMENTS, ...customDepartments])
@@ -185,6 +191,28 @@ export function TopNavHeader({
               >
                 <Settings className="h-5 w-5" />
               </button>
+
+              {authUser && onLogout && (
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="hidden items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2.5 text-xs font-semibold text-slate-200 xl:inline-flex"
+                    title={authUser.email}
+                  >
+                    <User className="h-3.5 w-3.5 text-sky-400" />
+                    {authUser.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={onLogout}
+                    className="flex h-12 items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/90 px-3 text-xs font-semibold text-slate-300 transition hover:border-red-500/50 hover:text-red-300"
+                    aria-label="Log out"
+                    title={`Log out (${authUser.email})`}
+                  >
+                    <LogOut className="h-4 w-4" />
+                    <span className="hidden sm:inline">Log out</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 

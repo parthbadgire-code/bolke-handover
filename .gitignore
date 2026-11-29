@@ -16,6 +16,8 @@ node_modules/
 # Runtime persisted data
 data/handovers.json
 data/settings.json
+data/users.json
+data/.auth-secret
 data/audio/
 
 # OS & TypeScript artifacts

@@ -690,11 +690,11 @@ export function RecordHandoverTab({
       <section className="glass-card overflow-hidden p-5 sm:p-7">
         <div className="flex flex-col items-center gap-6 lg:flex-row lg:items-start">
           {/* Left: Pulsing Microphone + Waveform + Audio Upload */}
-          <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-slate-800/90 bg-slate-950/60 p-6 lg:w-[340px] lg:shrink-0">
+          <div className="flex w-full flex-col items-center justify-center rounded-2xl border border-white/[0.07] bg-[#121216] p-6 lg:w-[340px] lg:shrink-0">
             <div className="relative flex items-center justify-center">
               {isRecording && (
                 <>
-                  <span className="absolute h-36 w-36 animate-ping rounded-full bg-sky-500/20" />
+                  <span className="absolute h-36 w-36 animate-ping rounded-full bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5]/20" />
                   <span className="absolute h-32 w-32 animate-pulse rounded-full border-2 border-sky-400/50" />
                 </>
               )}
@@ -703,8 +703,8 @@ export function RecordHandoverTab({
                 onClick={toggleRecording}
                 className={`relative z-10 flex h-28 w-28 flex-col items-center justify-center rounded-full border-2 text-center shadow-2xl transition-all active:scale-95 ${
                   isRecording
-                    ? "border-sky-300 bg-sky-500 text-slate-950 shadow-sky-500/40"
-                    : "border-sky-500/50 bg-slate-900 text-sky-300 hover:border-sky-400 hover:bg-slate-800"
+                    ? "border-sky-300 bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5] text-white shadow-sky-500/40"
+                    : "border-sky-500/50 bg-[#1D1D1D] text-sky-300 hover:border-sky-400 hover:bg-[#1D1D1D]"
                 }`}
                 aria-label={
                   isRecording
@@ -728,7 +728,7 @@ export function RecordHandoverTab({
                 ? "Recording real audio… Speak naturally"
                 : "Tap to Speak Shift Update"}
             </p>
-            <p className="mt-1 text-center text-xs text-slate-400">
+            <p className="mt-1 text-center text-xs text-[#8C8C8C]">
               Locale:{" "}
               <span className="font-semibold text-sky-400">
                 {getSpeechLocale(language)}
@@ -737,11 +737,11 @@ export function RecordHandoverTab({
             </p>
 
             {/* Recording Timer + Live Waveform Bars */}
-            <div className="mt-4 flex w-full flex-col items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
+            <div className="mt-4 flex w-full flex-col items-center gap-3 rounded-xl border border-white/[0.07] bg-[#151515] px-4 py-3">
               <div className="flex items-center gap-2 font-mono text-xs font-semibold text-sky-300">
                 <span
                   className={`h-2.5 w-2.5 rounded-full ${
-                    isRecording ? "animate-pulse bg-red-500" : "bg-slate-600"
+                    isRecording ? "animate-pulse bg-[#5A4CF5]" : "bg-slate-600"
                   }`}
                 />
                 <Clock className="h-3.5 w-3.5" />
@@ -775,14 +775,14 @@ export function RecordHandoverTab({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-3 text-xs font-semibold text-slate-200 transition hover:border-sky-400 hover:text-white"
+              className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs font-semibold text-white/90 transition hover:border-sky-400 hover:text-white"
             >
               <Upload className="h-4 w-4 text-sky-400" />
               Upload Audio / Voice Note
             </button>
 
             {interimTranscript && (
-              <div className="mt-3 w-full rounded-xl border border-sky-500/30 bg-sky-500/10 p-2.5 text-xs text-sky-200">
+              <div className="mt-3 w-full rounded-xl border border-sky-500/30 bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5]/10 p-2.5 text-xs text-sky-200">
                 <span className="font-bold uppercase tracking-wider text-sky-400">
                   Live Interim:
                 </span>{" "}
@@ -795,7 +795,7 @@ export function RecordHandoverTab({
           <div className="flex w-full flex-1 flex-col gap-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <label className="flex flex-1 flex-col gap-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#8C8C8C]">
                   <User className="h-3.5 w-3.5 text-sky-400" />
                   Outgoing Supervisor / Staff Name
                 </span>
@@ -804,12 +804,12 @@ export function RecordHandoverTab({
                   value={workerName}
                   onChange={(e) => setWorkerName(e.target.value)}
                   placeholder="e.g., Rajesh Verma (Line Lead)"
-                  className="min-h-[48px] w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-400"
+                  className="min-h-[48px] w-full rounded-xl border border-white/[0.1] bg-[#121216] px-3.5 text-sm text-white placeholder-[#6E6E6E] outline-none focus:border-sky-400"
                 />
               </label>
 
-              <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-xs text-slate-300">
-                <div className="font-semibold text-slate-400">Target Log</div>
+              <div className="rounded-xl border border-white/[0.07] bg-[#121216] px-3.5 py-2.5 text-xs text-white/85">
+                <div className="font-semibold text-[#8C8C8C]">Target Log</div>
                 <div className="mt-0.5 font-bold text-white">
                   {department} • {shift}
                 </div>
@@ -834,7 +834,7 @@ export function RecordHandoverTab({
                       </span>
                     )}
                     {sttNotice && (
-                      <span className="font-semibold text-emerald-300">
+                      <span className="font-semibold text-[#7DD3FC]">
                         {sttNotice}
                       </span>
                     )}
@@ -847,7 +847,7 @@ export function RecordHandoverTab({
                         setAudioDurationSec(undefined);
                         setSttNotice(null);
                       }}
-                      className="text-slate-400 hover:text-red-400"
+                      className="text-[#8C8C8C] hover:text-[#A78BFA]"
                       aria-label="Remove attached audio"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -865,7 +865,7 @@ export function RecordHandoverTab({
             )}
 
             {micWarning && (
-              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+              <div className="rounded-xl border border-[#2F6BFF]/40 bg-[#2F6BFF]/15 px-4 py-3 text-xs text-[#BFDBFE]">
                 {micWarning}
               </div>
             )}
@@ -885,8 +885,8 @@ export function RecordHandoverTab({
                     }}
                     className={`flex min-h-[40px] items-center gap-2 rounded-lg border px-3 text-xs font-bold transition ${
                       wisprDesktopMode
-                        ? "border-cyan-400 bg-cyan-500 text-slate-950"
-                        : "border-cyan-500/40 bg-slate-900 text-cyan-200 hover:bg-cyan-500/20"
+                        ? "border-cyan-400 bg-cyan-500 text-white"
+                        : "border-cyan-500/40 bg-[#1D1D1D] text-cyan-200 hover:bg-cyan-500/20"
                     }`}
                   >
                     <Keyboard className="h-4 w-4" />
@@ -896,7 +896,7 @@ export function RecordHandoverTab({
                   </button>
 
                   {wisprDesktopMode && (
-                    <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200">
+                    <label className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#151515] px-2.5 py-1.5 text-[11px] font-semibold text-white/90">
                       <input
                         type="checkbox"
                         checked={autoStructureOnPause}
@@ -913,7 +913,7 @@ export function RecordHandoverTab({
                 <button
                   type="button"
                   onClick={() => setShowDictDrawer((v) => !v)}
-                  className="flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs font-semibold text-slate-200 hover:border-cyan-400"
+                  className="flex min-h-[40px] items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs font-semibold text-white/90 hover:border-cyan-400"
                 >
                   <BookOpen className="h-3.5 w-3.5 text-cyan-400" />
                   Domain Dictionary ({dictionaryTerms.length})
@@ -923,11 +923,11 @@ export function RecordHandoverTab({
               {wisprDesktopMode && (
                 <p className="mt-2 text-[11px] text-cyan-200/85">
                   Cursor is locked in the transcript box below. Hold{" "}
-                  <kbd className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-cyan-300">
+                  <kbd className="rounded bg-[#1D1D1D] px-1.5 py-0.5 font-mono text-cyan-300">
                     Fn
                   </kbd>{" "}
                   (Mac) or{" "}
-                  <kbd className="rounded bg-slate-900 px-1.5 py-0.5 font-mono text-cyan-300">
+                  <kbd className="rounded bg-[#1D1D1D] px-1.5 py-0.5 font-mono text-cyan-300">
                     Ctrl+Win
                   </kbd>{" "}
                   (Windows) to speak in Hinglish, Hindi, Marathi, Tamil, or
@@ -938,7 +938,7 @@ export function RecordHandoverTab({
               {showDictDrawer && (
                 <div className="mt-3 space-y-2.5 border-t border-cyan-500/20 pt-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold text-slate-300">
+                    <span className="text-[11px] font-semibold text-white/85">
                       Injected as Wispr Flow{" "}
                       <code className="text-cyan-300">dictionary_context</code>{" "}
                       for {department}:
@@ -956,7 +956,7 @@ export function RecordHandoverTab({
                     >
                       {copiedDict ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-emerald-400" />
+                          <Check className="h-3.5 w-3.5 text-[#38BDF8]" />
                           Copied!
                         </>
                       ) : (
@@ -977,7 +977,7 @@ export function RecordHandoverTab({
                           className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                             isCustom
                               ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-200"
-                              : "border-slate-700 bg-slate-900 text-slate-300"
+                              : "border-white/[0.1] bg-[#1D1D1D] text-white/85"
                           }`}
                         >
                           {term}
@@ -989,7 +989,7 @@ export function RecordHandoverTab({
                                   customDictionary.filter((t) => t !== term)
                                 )
                               }
-                              className="ml-0.5 text-slate-400 hover:text-red-400"
+                              className="ml-0.5 text-[#8C8C8C] hover:text-[#A78BFA]"
                               aria-label={`Remove ${term}`}
                             >
                               ×
@@ -1019,7 +1019,7 @@ export function RecordHandoverTab({
                         }
                       }}
                       placeholder="Add plant/ward term (e.g., Boiler #7, Troponin-I)..."
-                      className="min-h-[38px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
+                      className="min-h-[38px] flex-1 rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white placeholder-[#6E6E6E] outline-none focus:border-cyan-400"
                     />
                     <button
                       type="button"
@@ -1043,7 +1043,7 @@ export function RecordHandoverTab({
             </div>
 
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[#8C8C8C]">
                 Shift Transcript (Wispr Flow Dictation, Transcribed Audio, or Manual Edit)
               </span>
               <textarea
@@ -1052,17 +1052,17 @@ export function RecordHandoverTab({
                 value={transcript}
                 onChange={(e) => setTranscript(e.target.value)}
                 placeholder="Tap the mic, hold Fn with Wispr Flow Desktop, or type your shift update in English, Hinglish, Hindi, Marathi, or Tamil..."
-                className={`min-h-[140px] w-full rounded-xl border bg-slate-950/80 p-4 text-sm leading-relaxed text-white placeholder-slate-500 outline-none transition focus:ring-2 ${
+                className={`min-h-[140px] w-full rounded-xl border bg-[#121216] p-4 text-sm leading-relaxed text-white placeholder-[#6E6E6E] outline-none transition focus:ring-2 ${
                   wisprDesktopMode
                     ? "border-cyan-400 ring-2 ring-cyan-500/30"
-                    : "border-slate-700 focus:border-sky-400 focus:ring-sky-500/20"
+                    : "border-white/[0.1] focus:border-sky-400 focus:ring-sky-500/20"
                 }`}
               />
             </label>
 
             {/* Optional Collapsible Sample Presets */}
-            <details className="rounded-xl border border-slate-800/80 bg-slate-950/40 px-3.5 py-2.5">
-              <summary className="cursor-pointer select-none text-xs font-semibold text-slate-400 hover:text-slate-200">
+            <details className="rounded-xl border border-white/[0.07] bg-[#121216] px-3.5 py-2.5">
+              <summary className="cursor-pointer select-none text-xs font-semibold text-[#8C8C8C] hover:text-white/90">
                 Load sample transcript (optional quick test)
               </summary>
               <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -1071,12 +1071,12 @@ export function RecordHandoverTab({
                     key={preset.id}
                     type="button"
                     onClick={() => handleLoadPreset(preset.id)}
-                    className="flex min-h-[52px] flex-col items-start justify-center rounded-xl border border-slate-800 bg-slate-950/70 px-3.5 py-2 text-left transition hover:border-sky-500/60 hover:bg-slate-800/80"
+                    className="flex min-h-[52px] flex-col items-start justify-center rounded-xl border border-white/[0.07] bg-[#121216] px-3.5 py-2 text-left transition hover:border-sky-500/60 hover:bg-[#222228]"
                   >
                     <span className="text-[11px] font-bold uppercase tracking-wide text-sky-400">
                       {preset.badge}
                     </span>
-                    <span className="mt-0.5 text-xs font-semibold text-slate-100">
+                    <span className="mt-0.5 text-xs font-semibold text-white">
                       {preset.title}
                     </span>
                   </button>
@@ -1085,7 +1085,7 @@ export function RecordHandoverTab({
             </details>
 
             {errorMsg && (
-              <div className="rounded-xl border border-red-500/50 bg-red-500/15 px-4 py-3 text-sm font-medium text-red-200">
+              <div className="rounded-xl border border-[#5A4CF5]/45 bg-[#5A4CF5]/15 px-4 py-3 text-sm font-medium text-[#DDD6FE]">
                 {errorMsg}
               </div>
             )}
@@ -1095,7 +1095,7 @@ export function RecordHandoverTab({
                 type="button"
                 onClick={handleStructure}
                 disabled={isStructuring || !transcript.trim()}
-                className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-sky-500 px-6 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-sky-500/20 transition hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5] px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-sky-500/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isStructuring ? (
                   <>
@@ -1117,7 +1117,7 @@ export function RecordHandoverTab({
                     setTranscript("");
                     setDraft(null);
                   }}
-                  className="flex min-h-[52px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-4 text-sm font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                  className="flex min-h-[52px] items-center justify-center rounded-xl border border-white/[0.1] bg-[#1D1D1D] px-4 text-sm font-semibold text-white/85 transition hover:bg-[#1D1D1D] hover:text-white"
                 >
                   Clear
                 </button>
@@ -1130,12 +1130,12 @@ export function RecordHandoverTab({
       {/* Structured Preview & Quick Inline Editor */}
       {draft && (
         <section className="glass-card space-y-5 border-sky-500/30 p-5 sm:p-7">
-          <div className="flex flex-col justify-between gap-3 border-b border-slate-800 pb-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-3 border-b border-white/[0.07] pb-4 sm:flex-row sm:items-center">
             <div>
               <h2 className="text-lg font-bold text-white">
                 Review &amp; Edit Structured Handover
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#8C8C8C]">
                 Verify priorities, maintenance status, and safety instructions
                 before publishing to the incoming shift.
               </p>
@@ -1149,8 +1149,8 @@ export function RecordHandoverTab({
                   onClick={() => setPreviewLang(l.code)}
                   className={`min-h-[40px] rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                     previewLang === l.code
-                      ? "bg-sky-500 text-slate-950"
-                      : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                      ? "bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5] text-white"
+                      : "border border-white/[0.1] bg-[#1D1D1D] text-white/85 hover:bg-[#1D1D1D]"
                   }`}
                 >
                   {l.shortLabel}
@@ -1159,7 +1159,7 @@ export function RecordHandoverTab({
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+          <div className="rounded-xl border border-white/[0.07] bg-[#121216] p-4">
             <div className="text-xs font-bold uppercase tracking-wider text-sky-400">
               AI Shift Summary ({previewLang.toUpperCase()})
             </div>
@@ -1170,10 +1170,10 @@ export function RecordHandoverTab({
                 onChange={(e) =>
                   setDraft({ ...draft, summary: e.target.value })
                 }
-                className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
+                className="mt-2 w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 py-2 text-sm text-white outline-none focus:border-sky-400"
               />
             ) : (
-              <p className="mt-2 text-sm leading-relaxed text-slate-100">
+              <p className="mt-2 text-sm leading-relaxed text-white">
                 {draft.translations[previewLang]?.summary || draft.summary}
               </p>
             )}
@@ -1181,30 +1181,30 @@ export function RecordHandoverTab({
 
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
             {/* Safety Warnings */}
-            <div className="rounded-xl border border-red-500/40 bg-red-950/15 p-4">
+            <div className="rounded-xl border border-[#5A4CF5]/45 bg-[#181626] p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-red-300">
-                  <AlertOctagon className="h-4 w-4 text-red-400" />
+                <h3 className="flex items-center gap-2 text-sm font-bold text-[#C4B5FD]">
+                  <AlertOctagon className="h-4 w-4 text-[#A78BFA]" />
                   Safety Warnings ({draft.safetyWarnings.length})
                 </h3>
                 <button
                   type="button"
                   onClick={addSafetyWarning}
-                  className="flex min-h-[38px] items-center gap-1 rounded-lg border border-red-500/40 bg-red-500/15 px-2.5 text-xs font-bold text-red-200 hover:bg-red-500/25"
+                  className="flex min-h-[38px] items-center gap-1 rounded-lg border border-[#5A4CF5]/45 bg-[#5A4CF5]/15 px-2.5 text-xs font-bold text-[#DDD6FE] hover:bg-[#5A4CF5]/15"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
               </div>
               <div className="space-y-3">
                 {draft.safetyWarnings.length === 0 && (
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#8C8C8C]">
                     No safety warnings extracted.
                   </p>
                 )}
                 {draft.safetyWarnings.map((w) => (
                   <div
                     key={w.id}
-                    className="space-y-2 rounded-xl border border-red-500/30 bg-slate-950/70 p-3"
+                    className="space-y-2 rounded-xl border border-[#5A4CF5]/45 bg-[#121216] p-3"
                   >
                     <div className="flex items-center gap-2">
                       <select
@@ -1214,7 +1214,7 @@ export function RecordHandoverTab({
                             severity: e.target.value as SafetySeverity,
                           })
                         }
-                        className="min-h-[40px] rounded-lg border border-red-500/40 bg-slate-900 px-2.5 text-xs font-bold text-red-300"
+                        className="min-h-[40px] rounded-lg border border-[#5A4CF5]/45 bg-[#1D1D1D] px-2.5 text-xs font-bold text-[#C4B5FD]"
                       >
                         <option value="CRITICAL">CRITICAL</option>
                         <option value="WARNING">WARNING</option>
@@ -1225,12 +1225,12 @@ export function RecordHandoverTab({
                         onChange={(e) =>
                           updateSafetyWarning(w.id, { title: e.target.value })
                         }
-                        className="min-h-[40px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs font-semibold text-white"
+                        className="min-h-[40px] flex-1 rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-2.5 text-xs font-semibold text-white"
                       />
                       <button
                         type="button"
                         onClick={() => removeSafetyWarning(w.id)}
-                        className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700 text-slate-400 hover:border-red-500/50 hover:text-red-400"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.1] text-[#8C8C8C] hover:border-[#5A4CF5]/45 hover:text-[#A78BFA]"
                         aria-label="Remove warning"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -1244,7 +1244,7 @@ export function RecordHandoverTab({
                           actionRequired: e.target.value,
                         })
                       }
-                      className="min-h-[40px] w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs text-slate-200"
+                      className="min-h-[40px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-2.5 text-xs text-white/90"
                       placeholder="Required safety action"
                     />
                   </div>
@@ -1253,23 +1253,23 @@ export function RecordHandoverTab({
             </div>
 
             {/* Equipment Issues */}
-            <div className="rounded-xl border border-amber-500/30 bg-amber-950/10 p-4">
+            <div className="rounded-xl border border-[#2F6BFF]/40 bg-[#151824] p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-amber-300">
-                  <Wrench className="h-4 w-4 text-amber-400" />
+                <h3 className="flex items-center gap-2 text-sm font-bold text-[#93C5FD]">
+                  <Wrench className="h-4 w-4 text-[#60A5FA]" />
                   Equipment Issues ({draft.equipmentIssues.length})
                 </h3>
               </div>
               <div className="space-y-3">
                 {draft.equipmentIssues.length === 0 && (
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#8C8C8C]">
                     No equipment faults extracted.
                   </p>
                 )}
                 {draft.equipmentIssues.map((eq) => (
                   <div
                     key={eq.id}
-                    className="space-y-2 rounded-xl border border-slate-700 bg-slate-950/70 p-3"
+                    className="space-y-2 rounded-xl border border-white/[0.1] bg-[#121216] p-3"
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <input
@@ -1280,7 +1280,7 @@ export function RecordHandoverTab({
                             equipment: e.target.value,
                           })
                         }
-                        className="min-h-[40px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs font-bold text-white"
+                        className="min-h-[40px] flex-1 rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-2.5 text-xs font-bold text-white"
                       />
                       <select
                         value={eq.maintenanceStatus}
@@ -1290,7 +1290,7 @@ export function RecordHandoverTab({
                               .value as MaintenanceStatus,
                           })
                         }
-                        className="min-h-[40px] rounded-lg border border-amber-500/40 bg-slate-900 px-2.5 text-xs font-bold text-amber-300"
+                        className="min-h-[40px] rounded-lg border border-[#2F6BFF]/40 bg-[#1D1D1D] px-2.5 text-xs font-bold text-[#93C5FD]"
                       >
                         <option value="UNINSPECTED">UNINSPECTED</option>
                         <option value="REPORTED">REPORTED</option>
@@ -1300,7 +1300,7 @@ export function RecordHandoverTab({
                       <button
                         type="button"
                         onClick={() => removeEquipmentItem(eq.id)}
-                        className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700 text-slate-400 hover:border-red-500/50 hover:text-red-400"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.1] text-[#8C8C8C] hover:border-[#5A4CF5]/45 hover:text-[#A78BFA]"
                         aria-label="Remove equipment issue"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -1312,7 +1312,7 @@ export function RecordHandoverTab({
                       onChange={(e) =>
                         updateEquipmentItem(eq.id, { issue: e.target.value })
                       }
-                      className="min-h-[40px] w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs text-slate-200"
+                      className="min-h-[40px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-2.5 text-xs text-white/90"
                       placeholder="Issue description"
                     />
                     <input
@@ -1323,7 +1323,7 @@ export function RecordHandoverTab({
                           safetyInstruction: e.target.value,
                         })
                       }
-                      className="min-h-[40px] w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs text-amber-200"
+                      className="min-h-[40px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-2.5 text-xs text-[#BFDBFE]"
                       placeholder="Safety instruction"
                     />
                   </div>
@@ -1332,16 +1332,16 @@ export function RecordHandoverTab({
             </div>
 
             {/* Pending Work */}
-            <div className="rounded-xl border border-amber-500/30 bg-slate-950/60 p-4">
+            <div className="rounded-xl border border-[#2F6BFF]/40 bg-[#121216] p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-amber-300">
-                  <ClipboardCheck className="h-4 w-4 text-amber-400" />
+                <h3 className="flex items-center gap-2 text-sm font-bold text-[#93C5FD]">
+                  <ClipboardCheck className="h-4 w-4 text-[#60A5FA]" />
                   Pending Work ({draft.pendingWork.length})
                 </h3>
                 <button
                   type="button"
                   onClick={addPendingItem}
-                  className="flex min-h-[38px] items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                  className="flex min-h-[38px] items-center gap-1 rounded-lg border border-[#2F6BFF]/40 bg-[#2F6BFF]/15 px-2.5 text-xs font-bold text-[#BFDBFE] hover:bg-[#2F6BFF]/15"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add Task
                 </button>
@@ -1350,7 +1350,7 @@ export function RecordHandoverTab({
                 {draft.pendingWork.map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/80 p-2.5"
+                    className="flex items-center gap-2 rounded-xl border border-white/[0.07] bg-[#151515] p-2.5"
                   >
                     <select
                       value={item.priority}
@@ -1359,7 +1359,7 @@ export function RecordHandoverTab({
                           priority: e.target.value as PendingPriority,
                         })
                       }
-                      className="min-h-[40px] rounded-lg border border-slate-700 bg-slate-950 px-2 text-xs font-bold text-amber-300"
+                      className="min-h-[40px] rounded-lg border border-white/[0.1] bg-[#121216] px-2 text-xs font-bold text-[#93C5FD]"
                     >
                       <option value="HIGH">HIGH</option>
                       <option value="MEDIUM">MEDIUM</option>
@@ -1371,12 +1371,12 @@ export function RecordHandoverTab({
                       onChange={(e) =>
                         updatePendingItem(item.id, { task: e.target.value })
                       }
-                      className="min-h-[40px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
+                      className="min-h-[40px] flex-1 rounded-lg border border-white/[0.1] bg-[#121216] px-2.5 text-xs text-white"
                     />
                     <button
                       type="button"
                       onClick={() => removePendingItem(item.id)}
-                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700 text-slate-400 hover:border-red-500/50 hover:text-red-400"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.1] text-[#8C8C8C] hover:border-[#5A4CF5]/45 hover:text-[#A78BFA]"
                       aria-label="Remove pending task"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -1387,10 +1387,10 @@ export function RecordHandoverTab({
             </div>
 
             {/* Completed Tasks */}
-            <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/10 p-4">
+            <div className="rounded-xl border border-[#38BDF8]/40 bg-[#131A22] p-4">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-bold text-emerald-300">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <h3 className="flex items-center gap-2 text-sm font-bold text-[#7DD3FC]">
+                  <CheckCircle2 className="h-4 w-4 text-[#38BDF8]" />
                   Completed Tasks ({draft.completedTasks.length})
                 </h3>
                 <button
@@ -1404,7 +1404,7 @@ export function RecordHandoverTab({
                       ],
                     })
                   }
-                  className="flex min-h-[38px] items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
+                  className="flex min-h-[38px] items-center gap-1 rounded-lg border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 text-xs font-bold text-[#BAE6FD] hover:bg-[#38BDF8]/15"
                 >
                   <Plus className="h-3.5 w-3.5" /> Add
                 </button>
@@ -1420,7 +1420,7 @@ export function RecordHandoverTab({
                         next[idx] = e.target.value;
                         setDraft({ ...draft, completedTasks: next });
                       }}
-                      className="min-h-[40px] flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs text-emerald-100"
+                      className="min-h-[40px] flex-1 rounded-lg border border-white/[0.1] bg-[#121216] px-3 text-xs text-[#E0F2FE]"
                     />
                     <button
                       type="button"
@@ -1432,7 +1432,7 @@ export function RecordHandoverTab({
                           ),
                         })
                       }
-                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700 text-slate-400 hover:border-red-500/50 hover:text-red-400"
+                      className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.1] text-[#8C8C8C] hover:border-[#5A4CF5]/45 hover:text-[#A78BFA]"
                       aria-label="Remove completed item"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -1443,12 +1443,12 @@ export function RecordHandoverTab({
             </div>
           </div>
 
-          <div className="flex justify-end border-t border-slate-800 pt-4">
+          <div className="flex justify-end border-t border-white/[0.07] pt-4">
             <button
               type="button"
               onClick={handlePublish}
               disabled={isPublishing}
-              className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-8 py-3 text-base font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 disabled:opacity-50 sm:w-auto"
+              className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5] px-8 py-3 text-base font-extrabold text-white shadow-lg shadow-emerald-500/20 transition hover:brightness-110 disabled:opacity-50 sm:w-auto"
             >
               {isPublishing ? (
                 <>

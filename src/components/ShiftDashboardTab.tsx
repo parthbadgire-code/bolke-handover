@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle,
   CheckCircle2,
   Clock,
   Download,
@@ -37,6 +36,7 @@ interface ShiftDashboardTabProps {
   language: AppLanguage;
   operatorName: string;
   customDepartments?: string[];
+  externalSearchQuery?: string;
   onPatchItem: (
     handoverId: string,
     payload: {
@@ -64,6 +64,7 @@ export function ShiftDashboardTab({
   language,
   operatorName,
   customDepartments = [],
+  externalSearchQuery = "",
   onPatchItem,
   onDeleteHandover,
   onClearSampleData,
@@ -80,6 +81,10 @@ export function ShiftDashboardTab({
     Record<string, PendingPriority>
   >({});
   const [newNoteText, setNewNoteText] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setSearchQuery(externalSearchQuery);
+  }, [externalSearchQuery]);
 
   const labels = UI_LABELS[language] || UI_LABELS.en;
   const allDepartments = Array.from(
@@ -175,7 +180,7 @@ export function ShiftDashboardTab({
               department: h.department,
               shift: h.shift,
               headline: tw?.title || w.title,
-              statusText: "CRITICAL SAFETY ALERT (UNACKNOWLEDGED)",
+              statusText: "PRIORITY SAFETY ALERT (UNACKNOWLEDGED)",
               instruction: tw?.actionRequired || w.actionRequired,
               warningId: w.id,
             });
@@ -275,8 +280,7 @@ export function ShiftDashboardTab({
           escape(
             h.equipmentIssues
               .map(
-                (e) =>
-                  `${e.equipment} (${e.maintenanceStatus}): ${e.issue}`
+                (e) => `${e.equipment} (${e.maintenanceStatus}): ${e.issue}`
               )
               .join(" | ")
           ),
@@ -304,36 +308,36 @@ export function ShiftDashboardTab({
     <div className="space-y-5">
       {/* Sample Data Banner */}
       {hasSeedRecords && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700/80 bg-slate-900/70 px-4 py-3 text-xs">
-          <span className="text-slate-300">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#151515] px-4 py-3 text-xs">
+          <span className="text-[#8C8C8C]">
             Showing initial sample shift logs alongside your real records. Ready for real operations?
           </span>
           <button
             type="button"
             onClick={onClearSampleData}
-            className="min-h-[38px] rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 font-bold text-sky-300 hover:bg-sky-500/25"
+            className="min-h-[38px] rounded-xl border border-[#2F6BFF]/40 bg-[#2F6BFF]/15 px-3 font-semibold text-[#60A5FA] hover:bg-[#2F6BFF]/25"
           >
             Clear Sample Data &amp; Start Fresh
           </button>
         </div>
       )}
 
-      {/* CRITICAL SAFETY ALERT BANNER */}
+      {/* Priority Safety Alert Banner (Violet-Indigo Glass) */}
       {criticalBanners.length > 0 && (
         <section
-          className="rounded-2xl border-2 border-red-500/80 bg-gradient-to-r from-red-950/90 via-red-900/50 to-slate-900/90 p-4 shadow-xl shadow-red-950/40 sm:p-5"
+          className="rounded-2xl border border-[#5A4CF5]/60 bg-gradient-to-r from-[#1A1635]/95 via-[#171726]/95 to-[#151515] p-4 shadow-[0_16px_50px_rgba(90,76,245,0.2)] sm:p-5"
           role="alert"
         >
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-500 text-white">
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#2F6BFF] to-[#5A4CF5] text-white">
                 <ShieldAlert className="h-5 w-5" />
               </span>
               <div>
-                <h2 className="text-sm font-extrabold uppercase tracking-wider text-red-200 sm:text-base">
-                  Active Critical Safety &amp; Equipment Alerts ({criticalBanners.length})
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-white sm:text-base">
+                  Active Priority Safety &amp; Equipment Alerts ({criticalBanners.length})
                 </h2>
-                <p className="text-xs text-red-200/80">
+                <p className="text-xs text-[#A5B4FC]">
                   Review and acknowledge hazards before starting machinery or shift tasks
                 </p>
               </div>
@@ -343,22 +347,24 @@ export function ShiftDashboardTab({
               {criticalBanners.map((b) => (
                 <div
                   key={b.key}
-                  className="flex flex-col justify-between gap-3 rounded-xl border border-red-500/50 bg-slate-950/80 p-3.5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-[#5A4CF5]/35 bg-[#121218]/90 p-3.5 sm:flex-row sm:items-center"
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
-                      <span className="rounded bg-red-600 px-2 py-0.5 font-extrabold text-white">
-                        CRITICAL
+                      <span className="rounded-md bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5] px-2 py-0.5 font-semibold text-white">
+                        PRIORITY
                       </span>
-                      <span className="font-semibold text-red-200">
+                      <span className="font-medium text-[#C4B5FD]">
                         {b.department} • {b.shift}
                       </span>
-                      <span className="rounded border border-red-500/40 bg-red-500/15 px-2 py-0.5 font-bold text-red-300">
+                      <span className="rounded border border-[#5A4CF5]/40 bg-[#5A4CF5]/15 px-2 py-0.5 font-semibold text-[#C4B5FD]">
                         {b.statusText}
                       </span>
                     </div>
-                    <p className="text-sm font-bold text-white">{b.headline}</p>
-                    <p className="text-xs font-medium text-red-200">
+                    <p className="text-sm font-semibold text-white">
+                      {b.headline}
+                    </p>
+                    <p className="text-xs font-medium text-[#93C5FD]">
                       Safety Instruction: {b.instruction}
                     </p>
                   </div>
@@ -374,7 +380,7 @@ export function ShiftDashboardTab({
                           actor: operatorName || "Incoming Shift",
                         })
                       }
-                      className="flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-2.5 text-xs font-extrabold text-white transition hover:bg-red-400 disabled:opacity-50"
+                      className="flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-4 w-4" />
                       {labels.ackBtn}
@@ -392,20 +398,20 @@ export function ShiftDashboardTab({
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6E6E6E]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search equipment, patient, batch..."
-                className="min-h-[48px] w-full rounded-xl border border-slate-700 bg-slate-950/80 pl-10 pr-3 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-400"
+                className="min-h-[46px] w-full rounded-xl border border-white/[0.08] bg-[#1D1D1D] pl-10 pr-3 text-sm text-white placeholder-[#6E6E6E] outline-none focus:border-[#2F6BFF]"
               />
             </div>
 
             <select
               value={deptFilter}
               onChange={(e) => setDeptFilter(e.target.value)}
-              className="min-h-[48px] rounded-xl border border-slate-700 bg-slate-950/80 px-3 text-sm text-white outline-none focus:border-sky-400"
+              className="min-h-[46px] rounded-xl border border-white/[0.08] bg-[#1D1D1D] px-3 text-sm text-white outline-none focus:border-[#2F6BFF]"
               aria-label="Filter by Department"
             >
               <option value="ALL">All Departments</option>
@@ -419,7 +425,7 @@ export function ShiftDashboardTab({
             <select
               value={shiftFilter}
               onChange={(e) => setShiftFilter(e.target.value)}
-              className="min-h-[48px] rounded-xl border border-slate-700 bg-slate-950/80 px-3 text-sm text-white outline-none focus:border-sky-400"
+              className="min-h-[46px] rounded-xl border border-white/[0.08] bg-[#1D1D1D] px-3 text-sm text-white outline-none focus:border-[#2F6BFF]"
               aria-label="Filter by Shift"
             >
               <option value="ALL">All Shifts</option>
@@ -433,10 +439,10 @@ export function ShiftDashboardTab({
             <button
               type="button"
               onClick={() => setUnresolvedOnly((v) => !v)}
-              className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition ${
+              className={`flex min-h-[46px] items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium transition ${
                 unresolvedOnly
-                  ? "border-amber-500 bg-amber-500/20 text-amber-200"
-                  : "border-slate-700 bg-slate-950/80 text-slate-300 hover:bg-slate-800"
+                  ? "border-[#5A4CF5] bg-[#5A4CF5]/20 text-white"
+                  : "border-white/[0.08] bg-[#1D1D1D] text-[#8C8C8C] hover:text-white"
               }`}
             >
               <Filter className="h-4 w-4" />
@@ -449,7 +455,7 @@ export function ShiftDashboardTab({
               type="button"
               onClick={handleExportCsv}
               disabled={filteredHandovers.length === 0}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-4 text-xs font-bold text-slate-200 hover:bg-slate-800 disabled:opacity-50"
+              className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#1D1D1D] px-4 text-xs font-semibold text-white/90 hover:border-[#2F6BFF]/50 disabled:opacity-50"
             >
               <Download className="h-4 w-4" />
               Export CSV
@@ -459,10 +465,10 @@ export function ShiftDashboardTab({
               type="button"
               onClick={handleListenAllFiltered}
               disabled={filteredHandovers.length === 0}
-              className={`flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold transition ${
+              className={`flex min-h-[46px] shrink-0 items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition ${
                 speakingId === "ALL_BRIEFING"
-                  ? "bg-red-500 text-white"
-                  : "bg-sky-500 text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+                  ? "bg-[#5A4CF5]"
+                  : "bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5] hover:brightness-110 disabled:opacity-50"
               }`}
             >
               {speakingId === "ALL_BRIEFING" ? (
@@ -484,11 +490,11 @@ export function ShiftDashboardTab({
       {/* Handover Cards */}
       {filteredHandovers.length === 0 ? (
         <div className="glass-card p-10 text-center">
-          <p className="text-base font-semibold text-slate-200">
+          <p className="text-base font-semibold text-white">
             No shift handovers recorded yet.
           </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Go to Record Handover to capture a real voice or text shift update.
+          <p className="mt-1 text-xs text-[#8C8C8C]">
+            Use Chat Mode or Record Studio to capture a real voice or text shift update.
           </p>
         </div>
       ) : (
@@ -509,32 +515,32 @@ export function ShiftDashboardTab({
             return (
               <article key={h.id} className="glass-card overflow-hidden p-5 sm:p-6">
                 {/* Card Header */}
-                <div className="flex flex-col justify-between gap-3 border-b border-slate-800 pb-4 sm:flex-row sm:items-center">
+                <div className="flex flex-col justify-between gap-3 border-b border-white/[0.06] pb-4 sm:flex-row sm:items-center">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-xs font-bold text-sky-300">
+                      <span className="rounded-lg border border-[#2F6BFF]/40 bg-[#2F6BFF]/15 px-2.5 py-1 text-xs font-semibold text-[#93C5FD]">
                         {h.department}
                       </span>
-                      <span className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-200">
+                      <span className="rounded-lg border border-white/[0.08] bg-[#1D1D1D] px-2.5 py-1 text-xs font-medium text-white/90">
                         {h.shift}
                       </span>
-                      <span className="flex items-center gap-1 text-xs text-slate-400">
+                      <span className="flex items-center gap-1 text-xs text-[#8C8C8C]">
                         <Clock className="h-3.5 w-3.5" />
                         {createdFormatted}
                       </span>
                       {h.isSeed && (
-                        <span className="rounded border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-[10px] font-semibold uppercase text-slate-400">
+                        <span className="rounded border border-white/[0.08] bg-[#1D1D1D] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#6E6E6E]">
                           Sample
                         </span>
                       )}
                     </div>
-                    <p className="mt-2 text-xs text-slate-400">
+                    <p className="mt-2 text-xs text-[#8C8C8C]">
                       Outgoing Lead:{" "}
-                      <span className="font-semibold text-slate-200">
+                      <span className="font-medium text-white">
                         {h.outgoingWorkerName}
                       </span>{" "}
                       •{" "}
-                      <span className="text-slate-500">
+                      <span className="text-[#6E6E6E]">
                         {h.aiProviderUsed || h.aiEngineUsed}
                       </span>
                     </p>
@@ -546,10 +552,10 @@ export function ShiftDashboardTab({
                       onClick={() =>
                         speakText(h.id, buildSpeechBriefingText(h, language))
                       }
-                      className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold transition ${
+                      className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-4 py-2 text-xs font-semibold transition ${
                         isSpeakingThis
-                          ? "border-red-500 bg-red-500/20 text-red-200"
-                          : "border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20"
+                          ? "border-[#5A4CF5] bg-[#5A4CF5]/25 text-white"
+                          : "border-[#2F6BFF]/40 bg-[#2F6BFF]/10 text-[#93C5FD] hover:bg-[#2F6BFF]/20"
                       }`}
                     >
                       {isSpeakingThis ? (
@@ -568,7 +574,7 @@ export function ShiftDashboardTab({
                     <button
                       type="button"
                       onClick={() => onDeleteHandover(h.id)}
-                      className="flex h-12 w-12 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 text-slate-400 transition hover:border-red-500/50 hover:text-red-400"
+                      className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.08] bg-[#1D1D1D] text-[#8C8C8C] transition hover:border-[#5A4CF5]/60 hover:text-white"
                       title="Delete this shift log"
                       aria-label="Delete shift log"
                     >
@@ -579,8 +585,8 @@ export function ShiftDashboardTab({
 
                 {/* Original Recorded Audio Player */}
                 {h.audioUrl && (
-                  <div className="mt-4 rounded-xl border border-sky-500/30 bg-sky-950/15 p-3">
-                    <div className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-sky-300">
+                  <div className="mt-4 rounded-xl border border-[#2F6BFF]/30 bg-[#181A24] p-3">
+                    <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#93C5FD]">
                       <FileAudio className="h-4 w-4" />
                       Original Outgoing Voice Note{" "}
                       {h.audioDurationSec ? `(${h.audioDurationSec}s)` : ""}
@@ -590,11 +596,11 @@ export function ShiftDashboardTab({
                 )}
 
                 {/* Multilingual Summary */}
-                <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
+                <div className="mt-4 rounded-xl border border-white/[0.06] bg-[#1B1B1E] p-4">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#60A5FA]">
                     {labels.summary}
                   </div>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-100">
+                  <p className="mt-1.5 text-sm leading-relaxed text-white/95">
                     {view.summary}
                   </p>
                 </div>
@@ -603,9 +609,9 @@ export function ShiftDashboardTab({
                 <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
                   {/* Safety Warnings */}
                   {h.safetyWarnings.length > 0 && (
-                    <div className="space-y-2.5 rounded-xl border border-red-500/35 bg-red-950/15 p-4">
-                      <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-red-300">
-                        <AlertTriangle className="h-4 w-4 text-red-400" />
+                    <div className="space-y-2.5 rounded-xl border border-[#5A4CF5]/35 bg-[#181626] p-4">
+                      <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#C4B5FD]">
+                        <ShieldAlert className="h-4 w-4 text-[#5A4CF5]" />
                         {labels.safetyWarnings}
                       </h3>
                       {h.safetyWarnings.map((w) => {
@@ -616,34 +622,34 @@ export function ShiftDashboardTab({
                             key={w.id}
                             className={`rounded-xl border p-3.5 ${
                               w.acknowledged
-                                ? "border-emerald-500/40 bg-emerald-950/20"
+                                ? "border-[#38BDF8]/40 bg-[#141D26]"
                                 : isCrit
-                                  ? "border-red-500/60 bg-slate-950/80"
-                                  : "border-amber-500/50 bg-slate-950/80"
+                                  ? "border-[#5A4CF5]/60 bg-[#121218]"
+                                  : "border-[#435BF8]/45 bg-[#121218]"
                             }`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span
-                                className={`rounded px-2 py-0.5 text-[10px] font-extrabold ${
+                                className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
                                   w.acknowledged
-                                    ? "bg-emerald-500/20 text-emerald-300"
+                                    ? "bg-[#38BDF8]/20 text-[#7DD3FC]"
                                     : isCrit
-                                      ? "bg-red-600 text-white"
-                                      : "bg-amber-500 text-slate-950"
+                                      ? "bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5] text-white"
+                                      : "bg-[#435BF8]/30 text-[#A5B4FC]"
                                 }`}
                               >
                                 {w.acknowledged ? "ACKNOWLEDGED" : w.severity}
                               </span>
                               {w.auditNote && (
-                                <span className="text-[11px] font-semibold text-emerald-300">
+                                <span className="text-[11px] font-medium text-[#7DD3FC]">
                                   {w.auditNote}
                                 </span>
                               )}
                             </div>
-                            <p className="mt-2 text-sm font-bold text-white">
+                            <p className="mt-2 text-sm font-semibold text-white">
                               {tw?.title || w.title}
                             </p>
-                            <p className="mt-1 text-xs text-slate-300">
+                            <p className="mt-1 text-xs text-[#8C8C8C]">
                               {tw?.actionRequired || w.actionRequired}
                             </p>
                             {!w.acknowledged && (
@@ -657,7 +663,7 @@ export function ShiftDashboardTab({
                                     actor: operatorName || "Incoming Shift",
                                   })
                                 }
-                                className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-red-500 px-4 py-2 text-xs font-extrabold text-white transition hover:bg-red-400 disabled:opacity-50"
+                                className="mt-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-50"
                               >
                                 <CheckCircle2 className="h-4 w-4" />
                                 {labels.ackBtn}
@@ -671,43 +677,43 @@ export function ShiftDashboardTab({
 
                   {/* Equipment Issues */}
                   {h.equipmentIssues.length > 0 && (
-                    <div className="space-y-2.5 rounded-xl border border-amber-500/35 bg-amber-950/10 p-4">
-                      <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300">
-                        <Wrench className="h-4 w-4 text-amber-400" />
+                    <div className="space-y-2.5 rounded-xl border border-[#2F6BFF]/35 bg-[#151824] p-4">
+                      <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
+                        <Wrench className="h-4 w-4 text-[#2F6BFF]" />
                         {labels.equipmentIssues}
                       </h3>
                       {h.equipmentIssues.map((eq) => {
                         const teq = view.equipmentIssues[eq.id];
                         const statusColor =
                           eq.maintenanceStatus === "RESOLVED"
-                            ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                            ? "border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#7DD3FC]"
                             : eq.maintenanceStatus === "UNINSPECTED"
-                              ? "border-red-500/50 bg-red-500/20 text-red-300"
-                              : "border-amber-500/50 bg-amber-500/20 text-amber-300";
+                              ? "border-[#5A4CF5]/60 bg-[#5A4CF5]/20 text-[#C4B5FD]"
+                              : "border-[#2F6BFF]/50 bg-[#2F6BFF]/20 text-[#93C5FD]";
 
                         return (
                           <div
                             key={eq.id}
-                            className="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5"
+                            className="rounded-xl border border-white/[0.06] bg-[#121318] p-3.5"
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-sm font-bold text-white">
+                              <span className="text-sm font-semibold text-white">
                                 {teq?.equipment || eq.equipment}
                               </span>
                               <span
-                                className={`rounded-md border px-2 py-0.5 text-[10px] font-extrabold ${statusColor}`}
+                                className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${statusColor}`}
                               >
                                 {eq.maintenanceStatus}
                               </span>
                             </div>
-                            <p className="mt-1.5 text-xs text-slate-300">
+                            <p className="mt-1.5 text-xs text-[#8C8C8C]">
                               {teq?.issue || eq.issue}
                             </p>
-                            <p className="mt-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-200">
+                            <p className="mt-1.5 rounded-lg border border-[#2F6BFF]/30 bg-[#2F6BFF]/10 px-2.5 py-1.5 text-xs font-medium text-[#BFDBFE]">
                               {teq?.safetyInstruction || eq.safetyInstruction}
                             </p>
                             {eq.auditNote && (
-                              <p className="mt-2 text-[11px] font-semibold text-emerald-300">
+                              <p className="mt-2 text-[11px] font-medium text-[#7DD3FC]">
                                 {eq.auditNote}
                               </p>
                             )}
@@ -725,7 +731,7 @@ export function ShiftDashboardTab({
                                         actor: operatorName || "Maintenance",
                                       })
                                     }
-                                    className="flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-amber-500/50 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                                    className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[#435BF8]/50 bg-[#435BF8]/15 px-3 text-xs font-semibold text-[#A5B4FC] hover:bg-[#435BF8]/25"
                                   >
                                     Mark In Repair
                                   </button>
@@ -741,7 +747,7 @@ export function ShiftDashboardTab({
                                       actor: operatorName || "Maintenance",
                                     })
                                   }
-                                  className="flex min-h-[48px] flex-1 items-center justify-center rounded-xl bg-emerald-500/20 px-3 text-xs font-bold text-emerald-300 ring-1 ring-emerald-500/50 hover:bg-emerald-500/30"
+                                  className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#38BDF8]/20 px-3 text-xs font-semibold text-[#7DD3FC] ring-1 ring-[#38BDF8]/50 hover:bg-[#38BDF8]/30"
                                 >
                                   Mark Resolved
                                 </button>
@@ -754,12 +760,12 @@ export function ShiftDashboardTab({
                   )}
 
                   {/* Pending Work + Add Follow-up Task */}
-                  <div className="space-y-2.5 rounded-xl border border-amber-500/30 bg-slate-950/50 p-4">
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                  <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#18181B] p-4">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
                       {labels.pendingWork}
                     </h3>
                     {h.pendingWork.length === 0 ? (
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-[#6E6E6E]">
                         No pending tasks recorded.
                       </p>
                     ) : (
@@ -773,37 +779,37 @@ export function ShiftDashboardTab({
                             key={task.id}
                             className={`rounded-xl border p-3.5 ${
                               isDone
-                                ? "border-emerald-500/40 bg-emerald-950/20"
-                                : "border-slate-800 bg-slate-900/80"
+                                ? "border-[#38BDF8]/35 bg-[#131C24]"
+                                : "border-white/[0.07] bg-[#121215]"
                             }`}
                           >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-2">
                                 <span
-                                  className={`rounded px-2 py-0.5 text-[10px] font-extrabold ${
+                                  className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
                                     task.priority === "HIGH"
-                                      ? "bg-red-500/20 text-red-300"
+                                      ? "bg-[#5A4CF5]/25 text-[#C4B5FD]"
                                       : task.priority === "MEDIUM"
-                                        ? "bg-amber-500/20 text-amber-300"
-                                        : "bg-slate-700 text-slate-300"
+                                        ? "bg-[#2F6BFF]/25 text-[#93C5FD]"
+                                        : "bg-[#26262C] text-[#8C8C8C]"
                                   }`}
                                 >
                                   {task.priority}
                                 </span>
                                 <span
-                                  className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                                  className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
                                     isDone
-                                      ? "bg-emerald-500/20 text-emerald-300"
+                                      ? "bg-[#38BDF8]/20 text-[#7DD3FC]"
                                       : isInProg
-                                        ? "bg-sky-500/20 text-sky-300"
-                                        : "bg-amber-500/15 text-amber-200"
+                                        ? "bg-[#2F6BFF]/20 text-[#93C5FD]"
+                                        : "bg-[#1D1D22] text-[#8C8C8C]"
                                   }`}
                                 >
                                   {task.status}
                                 </span>
                               </div>
                               {task.auditNote && (
-                                <span className="text-[11px] font-semibold text-emerald-300">
+                                <span className="text-[11px] font-medium text-[#7DD3FC]">
                                   {task.auditNote}
                                 </span>
                               )}
@@ -812,7 +818,7 @@ export function ShiftDashboardTab({
                             <p
                               className={`mt-2 text-sm font-medium ${
                                 isDone
-                                  ? "text-emerald-100 line-through opacity-80"
+                                  ? "text-[#93C5FD] line-through opacity-75"
                                   : "text-white"
                               }`}
                             >
@@ -838,7 +844,7 @@ export function ShiftDashboardTab({
                                         }
                                       )
                                     }
-                                    className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                                    className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#2F6BFF]/45 bg-[#2F6BFF]/15 px-3 text-xs font-semibold text-[#93C5FD] hover:bg-[#2F6BFF]/25"
                                   >
                                     <Play className="h-3.5 w-3.5" />
                                     {labels.startBtn}
@@ -860,7 +866,7 @@ export function ShiftDashboardTab({
                                       }
                                     )
                                   }
-                                  className="flex min-h-[48px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3 text-xs font-extrabold text-slate-950 hover:bg-emerald-400"
+                                  className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5] px-3 text-xs font-semibold text-white hover:brightness-110"
                                 >
                                   <CheckCircle2 className="h-4 w-4" />
                                   {labels.completeBtn}
@@ -896,7 +902,7 @@ export function ShiftDashboardTab({
                             [h.id]: e.target.value as PendingPriority,
                           }))
                         }
-                        className="min-h-[42px] rounded-lg border border-slate-700 bg-slate-900 px-2 text-xs font-bold text-amber-300"
+                        className="min-h-[42px] rounded-lg border border-white/[0.08] bg-[#121215] px-2 text-xs font-semibold text-[#93C5FD]"
                       >
                         <option value="HIGH">HIGH</option>
                         <option value="MEDIUM">MEDIUM</option>
@@ -912,11 +918,11 @@ export function ShiftDashboardTab({
                           }))
                         }
                         placeholder="Add follow-up task..."
-                        className="min-h-[42px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400"
+                        className="min-h-[42px] flex-1 rounded-lg border border-white/[0.08] bg-[#121215] px-3 text-xs text-white placeholder-[#6E6E6E] outline-none focus:border-[#2F6BFF]"
                       />
                       <button
                         type="submit"
-                        className="flex min-h-[42px] items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 text-xs font-bold text-amber-200 hover:bg-amber-500/25"
+                        className="flex min-h-[42px] items-center gap-1 rounded-lg border border-[#2F6BFF]/40 bg-[#2F6BFF]/15 px-3 text-xs font-semibold text-[#93C5FD] hover:bg-[#2F6BFF]/25"
                       >
                         <Plus className="h-3.5 w-3.5" /> Add
                       </button>
@@ -925,13 +931,13 @@ export function ShiftDashboardTab({
 
                   {/* Completed Tasks & Shift Notes */}
                   <div className="space-y-4">
-                    <div className="space-y-2.5 rounded-xl border border-emerald-500/30 bg-emerald-950/10 p-4">
-                      <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                        <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                    <div className="space-y-2.5 rounded-xl border border-[#38BDF8]/30 bg-[#131A22] p-4">
+                      <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#7DD3FC]">
+                        <CheckCircle2 className="h-4 w-4 text-[#38BDF8]" />
                         {labels.completedTasks}
                       </h3>
                       {view.completedTasks.length === 0 ? (
-                        <p className="text-xs text-slate-400">
+                        <p className="text-xs text-[#6E6E6E]">
                           No completed items listed.
                         </p>
                       ) : (
@@ -939,9 +945,9 @@ export function ShiftDashboardTab({
                           {view.completedTasks.map((ct, idx) => (
                             <li
                               key={idx}
-                              className="flex items-start gap-2.5 rounded-xl border border-emerald-500/20 bg-slate-950/60 px-3 py-2.5 text-sm text-emerald-100"
+                              className="flex items-start gap-2.5 rounded-xl border border-[#38BDF8]/20 bg-[#12161E] px-3 py-2.5 text-sm text-[#E0F2FE]"
                             >
-                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#38BDF8]" />
                               <span>{ct}</span>
                             </li>
                           ))}
@@ -950,9 +956,9 @@ export function ShiftDashboardTab({
                     </div>
 
                     {/* Incoming Shift Notes */}
-                    <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/50 p-4">
-                      <h3 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-sky-300">
-                        <MessageSquarePlus className="h-4 w-4 text-sky-400" />
+                    <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#18181B] p-4">
+                      <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
+                        <MessageSquarePlus className="h-4 w-4 text-[#2F6BFF]" />
                         Shift Notes &amp; Audit Comments
                       </h3>
                       {h.shiftNotes && h.shiftNotes.length > 0 && (
@@ -960,12 +966,12 @@ export function ShiftDashboardTab({
                           {h.shiftNotes.map((note) => (
                             <div
                               key={note.id}
-                              className="rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2 text-xs"
+                              className="rounded-lg border border-white/[0.07] bg-[#121215] px-3 py-2 text-xs"
                             >
-                              <span className="font-bold text-sky-300">
+                              <span className="font-semibold text-[#60A5FA]">
                                 {note.author}:
                               </span>{" "}
-                              <span className="text-slate-200">{note.text}</span>
+                              <span className="text-white/90">{note.text}</span>
                             </div>
                           ))}
                         </div>
@@ -994,11 +1000,11 @@ export function ShiftDashboardTab({
                             }))
                           }
                           placeholder="Add verification note..."
-                          className="min-h-[42px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400"
+                          className="min-h-[42px] flex-1 rounded-lg border border-white/[0.08] bg-[#121215] px-3 text-xs text-white placeholder-[#6E6E6E] outline-none focus:border-[#2F6BFF]"
                         />
                         <button
                           type="submit"
-                          className="flex min-h-[42px] items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 text-xs font-bold text-sky-200 hover:bg-sky-500/25"
+                          className="flex min-h-[42px] items-center gap-1 rounded-lg border border-[#2F6BFF]/40 bg-[#2F6BFF]/15 px-3 text-xs font-semibold text-[#93C5FD] hover:bg-[#2F6BFF]/25"
                         >
                           <Plus className="h-3.5 w-3.5" /> Note
                         </button>

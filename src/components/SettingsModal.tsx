@@ -190,10 +190,10 @@ export function SettingsModal({
       aria-modal="true"
       aria-labelledby="settings-modal-title"
     >
-      <div className="glass-card max-h-[90vh] w-full max-w-2xl overflow-y-auto border-slate-700 bg-slate-900/95 p-5 text-slate-100 sm:p-6">
-        <div className="mb-5 flex items-center justify-between border-b border-slate-800 pb-4">
+      <div className="glass-card max-h-[90vh] w-full max-w-2xl overflow-y-auto border-white/[0.1] bg-[#151515] p-5 text-white sm:p-6">
+        <div className="mb-5 flex items-center justify-between border-b border-white/[0.07] pb-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5]/15 text-sky-400">
               <Cpu className="h-5 w-5" />
             </div>
             <div>
@@ -203,7 +203,7 @@ export function SettingsModal({
               >
                 Live AI Provider, Voice &amp; Workspace Settings
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#8C8C8C]">
                 Connect Gemini, Groq (Whisper STT + Llama 3.3), OpenAI, or Local Ollama
               </p>
             </div>
@@ -212,7 +212,7 @@ export function SettingsModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/80 text-slate-300 transition hover:bg-slate-700 hover:text-white"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/[0.1] bg-[#222228] text-white/85 transition hover:bg-[#282830] hover:text-white"
             aria-label="Close settings"
           >
             <X className="h-5 w-5" />
@@ -220,7 +220,7 @@ export function SettingsModal({
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-12 text-sm text-slate-300">
+          <div className="flex items-center justify-center py-12 text-sm text-white/85">
             <Loader2 className="mr-2 h-5 w-5 animate-spin text-sky-400" />
             Loading configuration...
           </div>
@@ -228,29 +228,29 @@ export function SettingsModal({
           <div className="space-y-5">
             {/* Engine Status Notice */}
             {!engineStatus.hasApiKey ? (
-              <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4">
+              <div className="rounded-xl border border-[#2F6BFF]/40 bg-[#2F6BFF]/15 p-4">
                 <div className="flex items-start gap-3">
-                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#60A5FA]" />
                   <div>
-                    <p className="text-sm font-semibold text-amber-200">
+                    <p className="text-sm font-semibold text-[#BFDBFE]">
                       API key not set — running in built-in Local Parser mode
                     </p>
-                    <p className="mt-1 text-xs leading-relaxed text-amber-100/80">
+                    <p className="mt-1 text-xs leading-relaxed text-[#BFDBFE]/80">
                       Paste a Gemini, Groq, or OpenAI API key below (or select a running Ollama model) and click <strong>Save &amp; Test Connection</strong> to enable full neural structuring, real server-side audio transcription, and native 5-language LLM translation.
                     </p>
                   </div>
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4">
+              <div className="rounded-xl border border-[#38BDF8]/40 bg-[#38BDF8]/15 p-4">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#38BDF8]" />
                   <div>
-                    <p className="text-sm font-semibold text-emerald-200">
+                    <p className="text-sm font-semibold text-[#BAE6FD]">
                       Live AI Active: {engineStatus.provider.toUpperCase()}
                       {engineStatus.modelName ? ` (${engineStatus.modelName})` : ""}
                     </p>
-                    <p className="mt-1 text-xs text-emerald-100/80">
+                    <p className="mt-1 text-xs text-[#E0F2FE]/80">
                       Server Audio STT:{" "}
                       {engineStatus.hasServerStt
                         ? "Enabled (recorded/uploaded audio is transcribed accurately on server)"
@@ -264,7 +264,7 @@ export function SettingsModal({
             {/* Operator & Provider Mode */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#8C8C8C]">
                   Your Name (Audit Sign-Offs)
                 </span>
                 <input
@@ -272,12 +272,12 @@ export function SettingsModal({
                   value={operatorName}
                   onChange={(e) => setOperatorName(e.target.value)}
                   placeholder="e.g., Parth (Plant Supervisor)"
-                  className="min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-white outline-none focus:border-sky-400"
+                  className="min-h-[46px] rounded-xl border border-white/[0.1] bg-[#121216] px-3 text-sm text-white outline-none focus:border-sky-400"
                 />
               </label>
 
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#8C8C8C]">
                   Active AI Engine Mode
                 </span>
                 <select
@@ -285,7 +285,7 @@ export function SettingsModal({
                   onChange={(e) =>
                     setPreferredProvider(e.target.value as AIProviderChoice)
                   }
-                  className="min-h-[46px] rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm font-semibold text-white outline-none focus:border-sky-400"
+                  className="min-h-[46px] rounded-xl border border-white/[0.1] bg-[#121216] px-3 text-sm font-semibold text-white outline-none focus:border-sky-400"
                 >
                   <option value="auto">Auto-Detect (Key / Ollama / Local)</option>
                   <option value="gemini">Google Gemini (LLM + Audio STT)</option>
@@ -298,7 +298,7 @@ export function SettingsModal({
             </div>
 
             {/* API Keys Section */}
-            <div className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+            <div className="space-y-3 rounded-xl border border-white/[0.07] bg-[#121216] p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-sky-400">
                   Provider Credentials (Stored Locally in data/settings.json)
@@ -306,7 +306,7 @@ export function SettingsModal({
                 <button
                   type="button"
                   onClick={() => setShowKeys((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-white"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#8C8C8C] hover:text-white"
                 >
                   {showKeys ? (
                     <>
@@ -327,12 +327,12 @@ export function SettingsModal({
                     Wispr Flow API Key (platform.wisprflow.ai • Priority #1 Voice STT)
                   </span>
                   {summary?.hasWisprKey && (
-                    <span className="flex items-center gap-2 text-emerald-400">
+                    <span className="flex items-center gap-2 text-[#38BDF8]">
                       Saved ({summary.wisprKeyMasked})
                       <button
                         type="button"
                         onClick={() => saveConfig({ clearWisprKey: true })}
-                        className="text-red-400 underline hover:text-red-300"
+                        className="text-[#A78BFA] underline hover:text-[#C4B5FD]"
                       >
                         Clear
                       </button>
@@ -349,7 +349,7 @@ export function SettingsModal({
                         ? "Enter new Wispr key to replace saved key"
                         : "fl-... (or leave blank to use Wispr Flow Desktop Fn dictation)"
                     }
-                    className="min-h-[42px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-cyan-400"
+                    className="min-h-[42px] flex-1 rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white placeholder-[#6E6E6E] outline-none focus:border-cyan-400"
                   />
                   <button
                     type="button"
@@ -379,7 +379,7 @@ export function SettingsModal({
                   </button>
                 </div>
                 <p className="mt-1.5 text-[11px] text-cyan-100/70">
-                  No key yet? Use Wispr Flow Desktop (hold <kbd className="rounded bg-slate-900 px-1 py-0.5 text-cyan-300">Fn</kbd>) right inside Record Handover or Ask AI.
+                  No key yet? Use Wispr Flow Desktop (hold <kbd className="rounded bg-[#1D1D1D] px-1 py-0.5 text-cyan-300">Fn</kbd>) right inside Record Handover or Ask AI.
                 </p>
               </div>
 
@@ -387,16 +387,16 @@ export function SettingsModal({
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <div className="sm:col-span-2">
                   <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-300">
+                    <span className="font-semibold text-white/85">
                       Google Gemini API Key
                     </span>
                     {summary?.hasGeminiKey && (
-                      <span className="flex items-center gap-2 text-emerald-400">
+                      <span className="flex items-center gap-2 text-[#38BDF8]">
                         Saved ({summary.geminiKeyMasked})
                         <button
                           type="button"
                           onClick={() => saveConfig({ clearGeminiKey: true })}
-                          className="text-red-400 underline hover:text-red-300"
+                          className="text-[#A78BFA] underline hover:text-[#C4B5FD]"
                         >
                           Clear
                         </button>
@@ -412,18 +412,18 @@ export function SettingsModal({
                         ? "Enter new key to replace saved key"
                         : "AIza..."
                     }
-                    className="min-h-[42px] w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400"
+                    className="min-h-[42px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white placeholder-[#6E6E6E] outline-none focus:border-sky-400"
                   />
                 </div>
                 <div>
-                  <div className="mb-1 text-xs font-semibold text-slate-300">
+                  <div className="mb-1 text-xs font-semibold text-white/85">
                     Gemini Model
                   </div>
                   <input
                     type="text"
                     value={geminiModel}
                     onChange={(e) => setGeminiModel(e.target.value)}
-                    className="min-h-[42px] w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white outline-none focus:border-sky-400"
+                    className="min-h-[42px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white outline-none focus:border-sky-400"
                   />
                 </div>
               </div>
@@ -432,16 +432,16 @@ export function SettingsModal({
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <div className="sm:col-span-2">
                   <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-300">
+                    <span className="font-semibold text-white/85">
                       Groq API Key (Whisper STT + Llama)
                     </span>
                     {summary?.hasGroqKey && (
-                      <span className="flex items-center gap-2 text-emerald-400">
+                      <span className="flex items-center gap-2 text-[#38BDF8]">
                         Saved ({summary.groqKeyMasked})
                         <button
                           type="button"
                           onClick={() => saveConfig({ clearGroqKey: true })}
-                          className="text-red-400 underline hover:text-red-300"
+                          className="text-[#A78BFA] underline hover:text-[#C4B5FD]"
                         >
                           Clear
                         </button>
@@ -457,18 +457,18 @@ export function SettingsModal({
                         ? "Enter new key to replace saved key"
                         : "gsk_..."
                     }
-                    className="min-h-[42px] w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400"
+                    className="min-h-[42px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white placeholder-[#6E6E6E] outline-none focus:border-sky-400"
                   />
                 </div>
                 <div>
-                  <div className="mb-1 text-xs font-semibold text-slate-300">
+                  <div className="mb-1 text-xs font-semibold text-white/85">
                     Groq Model
                   </div>
                   <input
                     type="text"
                     value={groqModel}
                     onChange={(e) => setGroqModel(e.target.value)}
-                    className="min-h-[42px] w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white outline-none focus:border-sky-400"
+                    className="min-h-[42px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white outline-none focus:border-sky-400"
                   />
                 </div>
               </div>
@@ -477,16 +477,16 @@ export function SettingsModal({
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <div className="sm:col-span-2">
                   <div className="mb-1 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-300">
+                    <span className="font-semibold text-white/85">
                       OpenAI API Key
                     </span>
                     {summary?.hasOpenAIKey && (
-                      <span className="flex items-center gap-2 text-emerald-400">
+                      <span className="flex items-center gap-2 text-[#38BDF8]">
                         Saved ({summary.openaiKeyMasked})
                         <button
                           type="button"
                           onClick={() => saveConfig({ clearOpenAIKey: true })}
-                          className="text-red-400 underline hover:text-red-300"
+                          className="text-[#A78BFA] underline hover:text-[#C4B5FD]"
                         >
                           Clear
                         </button>
@@ -502,44 +502,44 @@ export function SettingsModal({
                         ? "Enter new key to replace saved key"
                         : "sk-..."
                     }
-                    className="min-h-[42px] w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400"
+                    className="min-h-[42px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white placeholder-[#6E6E6E] outline-none focus:border-sky-400"
                   />
                 </div>
                 <div>
-                  <div className="mb-1 text-xs font-semibold text-slate-300">
+                  <div className="mb-1 text-xs font-semibold text-white/85">
                     OpenAI Model
                   </div>
                   <input
                     type="text"
                     value={openaiModel}
                     onChange={(e) => setOpenaiModel(e.target.value)}
-                    className="min-h-[42px] w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white outline-none focus:border-sky-400"
+                    className="min-h-[42px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white outline-none focus:border-sky-400"
                   />
                 </div>
               </div>
 
               {/* Local Ollama */}
-              <div className="grid grid-cols-1 gap-2 border-t border-slate-800/80 pt-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2 border-t border-white/[0.07] pt-3 sm:grid-cols-2">
                 <div>
-                  <div className="mb-1 text-xs font-semibold text-slate-300">
+                  <div className="mb-1 text-xs font-semibold text-white/85">
                     Ollama Base URL (Local Private LLM)
                   </div>
                   <input
                     type="text"
                     value={ollamaBaseUrl}
                     onChange={(e) => setOllamaBaseUrl(e.target.value)}
-                    className="min-h-[42px] w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white outline-none focus:border-sky-400"
+                    className="min-h-[42px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white outline-none focus:border-sky-400"
                   />
                 </div>
                 <div>
-                  <div className="mb-1 text-xs font-semibold text-slate-300">
+                  <div className="mb-1 text-xs font-semibold text-white/85">
                     Ollama Model ({ollamaModels.length} detected)
                   </div>
                   {ollamaModels.length > 0 ? (
                     <select
                       value={ollamaModel || ollamaModels[0]}
                       onChange={(e) => setOllamaModel(e.target.value)}
-                      className="min-h-[42px] w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white outline-none focus:border-sky-400"
+                      className="min-h-[42px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white outline-none focus:border-sky-400"
                     >
                       {ollamaModels.map((m) => (
                         <option key={m} value={m}>
@@ -553,7 +553,7 @@ export function SettingsModal({
                       value={ollamaModel}
                       onChange={(e) => setOllamaModel(e.target.value)}
                       placeholder="e.g., qwen2.5:7b (run: ollama pull qwen2.5:7b)"
-                      className="min-h-[42px] w-full rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400"
+                      className="min-h-[42px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white placeholder-[#6E6E6E] outline-none focus:border-sky-400"
                     />
                   )}
                 </div>
@@ -564,7 +564,7 @@ export function SettingsModal({
                   type="button"
                   onClick={() => saveConfig()}
                   disabled={saving}
-                  className="flex min-h-[44px] items-center gap-2 rounded-xl bg-sky-500 px-4 text-xs font-extrabold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5] px-4 text-xs font-extrabold text-white hover:brightness-110 disabled:opacity-50"
                 >
                   {saving ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -578,7 +578,7 @@ export function SettingsModal({
                   type="button"
                   onClick={handleTestConnection}
                   disabled={testing || saving}
-                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 text-xs font-bold text-sky-300 hover:bg-sky-500/20 disabled:opacity-50"
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-sky-500/40 bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5]/10 px-4 text-xs font-bold text-sky-300 hover:bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5]/20 disabled:opacity-50"
                 >
                   {testing ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
@@ -589,7 +589,7 @@ export function SettingsModal({
                 </button>
 
                 {saveNotice && (
-                  <span className="text-xs font-semibold text-emerald-400">
+                  <span className="text-xs font-semibold text-[#38BDF8]">
                     {saveNotice}
                   </span>
                 )}
@@ -599,8 +599,8 @@ export function SettingsModal({
                 <div
                   className={`rounded-lg border px-3 py-2 text-xs font-medium ${
                     testResult.ok
-                      ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                      : "border-red-500/40 bg-red-500/15 text-red-200"
+                      ? "border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#BAE6FD]"
+                      : "border-[#5A4CF5]/45 bg-[#5A4CF5]/15 text-[#DDD6FE]"
                   }`}
                 >
                   {testResult.message}
@@ -609,8 +609,8 @@ export function SettingsModal({
             </div>
 
             {/* Custom Facilities / Departments */}
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <div className="rounded-xl border border-white/[0.07] bg-[#121216] p-4">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#8C8C8C]">
                 Add Custom Facility / Ward / Line
               </div>
               <div className="mt-2 flex gap-2">
@@ -619,12 +619,12 @@ export function SettingsModal({
                   value={newDeptName}
                   onChange={(e) => setNewDeptName(e.target.value)}
                   placeholder="e.g., Assembly Line 3 (Pune Plant)"
-                  className="min-h-[42px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs text-white placeholder-slate-500 outline-none focus:border-sky-400"
+                  className="min-h-[42px] flex-1 rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white placeholder-[#6E6E6E] outline-none focus:border-sky-400"
                 />
                 <button
                   type="button"
                   onClick={handleAddDepartment}
-                  className="flex min-h-[42px] items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-3 text-xs font-bold text-white hover:bg-slate-700"
+                  className="flex min-h-[42px] items-center gap-1 rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs font-bold text-white hover:bg-[#282830]"
                 >
                   <Plus className="h-4 w-4" /> Add
                 </button>
@@ -634,7 +634,7 @@ export function SettingsModal({
                   {customDepartments.map((dept) => (
                     <span
                       key={dept}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-semibold text-sky-200"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-gradient-to-r from-[#2F6BFF] to-[#5A4CF5]/10 px-2.5 py-1 text-xs font-semibold text-sky-200"
                     >
                       {dept}
                       <button
@@ -644,7 +644,7 @@ export function SettingsModal({
                             customDepartments.filter((d) => d !== dept)
                           )
                         }
-                        className="text-slate-400 hover:text-red-400"
+                        className="text-[#8C8C8C] hover:text-[#A78BFA]"
                         aria-label={`Remove ${dept}`}
                       >
                         <X className="h-3.5 w-3.5" />
@@ -656,10 +656,10 @@ export function SettingsModal({
             </div>
 
             {/* Voice & Storage Diagnostics + Data Management */}
-            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 text-xs text-slate-300">
+            <div className="rounded-xl border border-white/[0.07] bg-[#121216] p-3.5 text-xs text-white/85">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5">
-                  <Database className="h-4 w-4 text-slate-400" />
+                  <Database className="h-4 w-4 text-[#8C8C8C]" />
                   Storage: <code className="text-sky-300">data/handovers.json</code> &amp;{" "}
                   <code className="text-sky-300">data/audio/</code>
                 </span>
@@ -673,7 +673,7 @@ export function SettingsModal({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-4">
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -686,7 +686,7 @@ export function SettingsModal({
                     }
                   }}
                   disabled={clearing}
-                  className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3.5 text-xs font-bold text-red-200 hover:bg-red-500/20 disabled:opacity-50"
+                  className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#5A4CF5]/45 bg-[#5A4CF5]/15 px-3.5 text-xs font-bold text-[#DDD6FE] hover:bg-[#5A4CF5]/15 disabled:opacity-50"
                 >
                   <Trash2 className="h-4 w-4" />
                   {clearing ? "Clearing..." : "Clear Sample Data (Start Empty)"}
@@ -703,7 +703,7 @@ export function SettingsModal({
                     }
                   }}
                   disabled={resetting}
-                  className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3.5 text-xs font-bold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
+                  className="flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/[0.1] bg-[#1D1D1D] px-3.5 text-xs font-bold text-white/90 hover:bg-[#282830] disabled:opacity-50"
                 >
                   <RotateCcw
                     className={`h-4 w-4 ${resetting ? "animate-spin" : ""}`}
@@ -715,7 +715,7 @@ export function SettingsModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex min-h-[44px] items-center justify-center rounded-xl bg-slate-800 px-5 text-xs font-bold text-white hover:bg-slate-700"
+                className="flex min-h-[44px] items-center justify-center rounded-xl bg-[#1D1D1D] px-5 text-xs font-bold text-white hover:bg-[#282830]"
               >
                 Close
               </button>

@@ -12,11 +12,12 @@ import {
   PublicSettingsSummary,
   ShiftType,
 } from "@/types/handover";
-import { PrimaryTab, TopNavHeader } from "@/components/TopNavHeader";
+import { GlassIrisShell, IrisTab } from "@/components/GlassIrisShell";
+import { GlassIrisHub } from "@/components/GlassIrisHub";
 import { RecordHandoverTab } from "@/components/RecordHandoverTab";
 import { ShiftDashboardTab } from "@/components/ShiftDashboardTab";
-import { AskAiTab } from "@/components/AskAiTab";
 import { SettingsModal } from "@/components/SettingsModal";
+import BolkeAuthScreen, { AuthUser } from "@/components/AuthScreen";
 
 const DEFAULT_ENGINE_STATUS: EngineStatus = {
   mode: "local-parser",
@@ -29,7 +30,11 @@ const DEFAULT_ENGINE_STATUS: EngineStatus = {
 };
 
 export default function HomePage() {
-  const [activeTab, setActiveTab] = useState<PrimaryTab>("record");
+  const [activeTab, setActiveTab] = useState<IrisTab>("chat");
+  const [tabHistory, setTabHistory] = useState<IrisTab[]>(["chat"]);
+  const [historyIdx, setHistoryIdx] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
+
   const [department, setDepartment] = useState<FacilityDepartment>(
     "Factory Floor (Plant A)"
   );
@@ -43,15 +48,55 @@ export default function HomePage() {
   const [operatorName, setOperatorName] = useState("Shift Supervisor");
   const [customDepartments, setCustomDepartments] = useState<string[]>([]);
   const [customDictionary, setCustomDictionary] = useState<string[]>([]);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
+  const navigateTab = (next: IrisTab) => {
+    if (next === activeTab) return;
+    const sliced = tabHistory.slice(0, historyIdx + 1);
+    const updated = [...sliced, next];
+    setTabHistory(updated);
+    setHistoryIdx(updated.length - 1);
+    setActiveTab(next);
+  };
+
+  const handleBack = () => {
+    if (historyIdx > 0) {
+      const nextIdx = historyIdx - 1;
+      setHistoryIdx(nextIdx);
+      setActiveTab(tabHistory[nextIdx]);
+    }
+  };
+
+  const handleForward = () => {
+    if (historyIdx < tabHistory.length - 1) {
+      const nextIdx = historyIdx + 1;
+      setHistoryIdx(nextIdx);
+      setActiveTab(tabHistory[nextIdx]);
+    }
+  };
+
   const loadInitialData = useCallback(async () => {
     try {
-      const [hoRes, setRes] = await Promise.all([
+      const [meRes, hoRes, setRes] = await Promise.all([
+        fetch("/api/auth/me", { cache: "no-store" }),
         fetch("/api/handovers", { cache: "no-store" }),
         fetch("/api/settings", { cache: "no-store" }),
       ]);
+      if (meRes.ok) {
+        const meData = await meRes.json();
+        setAuthUser(meData.user || null);
+        if (meData.user?.name) {
+          const display = meData.user.role
+            ? `${meData.user.name} (${meData.user.role})`
+            : meData.user.name;
+          setOperatorName(display);
+        }
+        if (meData.user?.department) {
+          setDepartment(meData.user.department as FacilityDepartment);
+        }
+      }
       if (hoRes.ok) {
         const data = await hoRes.json();
         if (Array.isArray(data.handovers)) {
@@ -82,7 +127,7 @@ export default function HomePage() {
     loadInitialData();
   }, [loadInitialData]);
 
-  const criticalAlertCount = useMemo(() => {
+  const alertCount = useMemo(() => {
     let count = 0;
     for (const h of handovers) {
       count += h.safetyWarnings.filter(
@@ -93,6 +138,17 @@ export default function HomePage() {
       ).length;
     }
     return count;
+  }, [handovers]);
+
+  const runningCount = useMemo(() => {
+    let items = 0;
+    for (const h of handovers) {
+      items += h.pendingWork.filter((p) => p.status !== "COMPLETED").length;
+      items += h.equipmentIssues.filter(
+        (e) => e.maintenanceStatus !== "RESOLVED"
+      ).length;
+    }
+    return items || handovers.length;
   }, [handovers]);
 
   const handlePatchItem = async (
@@ -157,11 +213,53 @@ export default function HomePage() {
     }
   };
 
+  const handleLogout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    setAuthUser(null);
+  };
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#0E0E0E] text-white">
+        <Loader2 className="h-8 w-8 animate-spin text-[#2F6BFF]" />
+        <p className="text-sm font-medium text-[#8C8C8C]">
+          Loading Bolke Handover...
+        </p>
+      </div>
+    );
+  }
+
+  if (!authUser) {
+    return (
+      <BolkeAuthScreen
+        initialMode="signup"
+        onAuthenticated={(user) => {
+          setAuthUser(user);
+          const display = user.role ? `${user.name} (${user.role})` : user.name;
+          setOperatorName(display);
+          if (user.department) {
+            setDepartment(user.department as FacilityDepartment);
+          }
+          loadInitialData();
+        }}
+      />
+    );
+  }
+
+  const firstName =
+    authUser.firstName || authUser.name.split(/\s+/)[0] || "Supervisor";
+
   return (
-    <div className="min-h-screen bg-[#090D16] pb-24 md:pb-10">
-      <TopNavHeader
+    <>
+      <GlassIrisShell
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={navigateTab}
+        onBack={handleBack}
+        onForward={handleForward}
+        canGoBack={historyIdx > 0}
+        canGoForward={historyIdx < tabHistory.length - 1}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
         department={department}
         onDepartmentChange={setDepartment}
         customDepartments={customDepartments}
@@ -170,68 +268,74 @@ export default function HomePage() {
         language={language}
         onLanguageChange={setLanguage}
         engineStatus={engineStatus}
-        criticalAlertCount={criticalAlertCount}
+        alertCount={alertCount}
+        runningCount={runningCount}
+        authUser={authUser}
         onOpenSettings={() => setSettingsOpen(true)}
-      />
-
-      <main className="mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-7">
-        {loading ? (
-          <div className="glass-card flex min-h-[260px] flex-col items-center justify-center gap-3">
-            <Loader2 className="h-8 w-8 animate-spin text-sky-400" />
-            <p className="text-sm font-semibold text-slate-300">
-              Loading shift handover logs...
-            </p>
-          </div>
-        ) : (
-          <>
-            {activeTab === "record" && (
-              <RecordHandoverTab
-                department={department}
-                shift={shift}
-                language={language}
-                defaultOperatorName={operatorName}
-                hasServerStt={engineStatus.hasServerStt}
-                hasWisprKey={engineStatus.hasWisprKey}
-                handovers={handovers}
-                customDictionary={customDictionary}
-                onUpdateCustomDictionary={async (nextTerms) => {
-                  setCustomDictionary(nextTerms);
-                  await fetch("/api/settings", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ customDictionary: nextTerms }),
-                  });
-                }}
-                onSelectPresetContext={(dept, sh, lang) => {
-                  setDepartment(dept);
-                  setShift(sh);
-                  setLanguage(lang);
-                }}
-                onHandoverPublished={(newRecord) => {
-                  setHandovers((prev) => [newRecord, ...prev]);
-                  setActiveTab("dashboard");
-                }}
-              />
-            )}
-
-            {activeTab === "dashboard" && (
-              <ShiftDashboardTab
-                handovers={handovers}
-                language={language}
-                operatorName={operatorName}
-                customDepartments={customDepartments}
-                onPatchItem={handlePatchItem}
-                onDeleteHandover={handleDeleteHandover}
-                onClearSampleData={handleClearSampleData}
-              />
-            )}
-
-            {activeTab === "ask" && (
-              <AskAiTab department={department} language={language} />
-            )}
-          </>
+        onLogout={handleLogout}
+      >
+        {activeTab === "chat" && (
+          <GlassIrisHub
+            firstName={firstName}
+            operatorName={operatorName}
+            department={department}
+            shift={shift}
+            language={language}
+            handovers={handovers}
+            hasServerStt={engineStatus.hasServerStt}
+            hasWisprKey={engineStatus.hasWisprKey}
+            onHandoverPublished={(newRecord) => {
+              setHandovers((prev) => [newRecord, ...prev]);
+              navigateTab("overview");
+            }}
+            onOpenOverview={() => navigateTab("overview")}
+            onOpenRecordStudio={() => navigateTab("record")}
+          />
         )}
-      </main>
+
+        {activeTab === "overview" && (
+          <ShiftDashboardTab
+            handovers={handovers}
+            language={language}
+            operatorName={operatorName}
+            customDepartments={customDepartments}
+            externalSearchQuery={searchQuery}
+            onPatchItem={handlePatchItem}
+            onDeleteHandover={handleDeleteHandover}
+            onClearSampleData={handleClearSampleData}
+          />
+        )}
+
+        {activeTab === "record" && (
+          <RecordHandoverTab
+            department={department}
+            shift={shift}
+            language={language}
+            defaultOperatorName={operatorName}
+            hasServerStt={engineStatus.hasServerStt}
+            hasWisprKey={engineStatus.hasWisprKey}
+            handovers={handovers}
+            customDictionary={customDictionary}
+            onUpdateCustomDictionary={async (nextTerms) => {
+              setCustomDictionary(nextTerms);
+              await fetch("/api/settings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ customDictionary: nextTerms }),
+              });
+            }}
+            onSelectPresetContext={(dept, sh, lang) => {
+              setDepartment(dept);
+              setShift(sh);
+              setLanguage(lang);
+            }}
+            onHandoverPublished={(newRecord) => {
+              setHandovers((prev) => [newRecord, ...prev]);
+              navigateTab("overview");
+            }}
+          />
+        )}
+      </GlassIrisShell>
 
       <SettingsModal
         open={settingsOpen}
@@ -247,6 +351,6 @@ export default function HomePage() {
         onResetDemoData={handleResetDemoData}
         onClearSampleData={handleClearSampleData}
       />
-    </div>
+    </>
   );
 }
