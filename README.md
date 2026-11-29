@@ -83,19 +83,3 @@ npm start
 
 ---
 
-## 3-Minute Hackathon Demo Script
-
-1. **0:00–0:40 — Incoming Shift Safety First (`Shift Dashboard`)**:
-   - Open `http://localhost:3000` and switch to **Shift Dashboard**.
-   - Point out the red **Critical Safety Banner** at the top flagging `CNC Machine #4 — Unusual vibration detected | Maintenance: NOT YET INSPECTED`.
-   - Switch the top **Preferred Language** selector from `Hinglish` -> `Hindi (हिन्दी)` -> `Marathi (मराठी)` -> `Tamil (தமிழ்)` to show instant multilingual translation, then click **Listen to Briefing** to demonstrate hands-free audio readout.
-   - Click **Acknowledge Safety Alert** or **Mark Complete** on a pending task and highlight the audit timestamp (`Acknowledged by Incoming Shift at ...`).
-2. **0:40–1:50 — Voice-First Outgoing Handover (`Record Handover`)**:
-   - Switch to **Record Handover** and tap the pulsing cyan **Tap to Speak Shift Update** button (or click the **Hotel Ops • Marathi/Hinglish** preset for noisy demo rooms).
-   - Click **Generate Structured Handover** to watch the Hinglish/Marathi speech transform into structured `Safety Warnings`, `Equipment Issues`, `Pending Work`, and `Completed Tasks`.
-   - Adjust a priority inline, preview the Tamil/Hindi translation pills, and tap **Publish Shift Handover**.
-3. **1:50–2:40 — Grounded Shift Q&A (`Ask AI`)**:
-   - Switch to **Ask AI** and tap `"Are there any machines that need attention?"` or `"What tasks are still pending?"` (or ask by voice).
-   - Show that every answer cites the exact **Department**, **Shift**, **Equipment/Task**, **Maintenance Status**, and **Safety Action** from `handovers.json`.
-4. **2:40–3:00 — Zero-Key Reliability (`Settings`)**:
-   - Open the **Settings** gear icon to show the `"API key not set — running in built-in Local Parser mode"` banner and **Reset Demo Data** button for instant repeatability.
