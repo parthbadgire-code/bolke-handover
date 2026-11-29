@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.*
+
+# Next.js build output
+/.next/
+/out/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Runtime persisted data
+data/handovers.json
+data/settings.json
+data/audio/
+
+# OS & TypeScript artifacts
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
