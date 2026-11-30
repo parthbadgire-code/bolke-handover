@@ -29,6 +29,7 @@ import {
 import { GlassIrisOrb } from "@/components/GlassIrisOrb";
 import { convertAudioBlobToWav16k } from "@/lib/audio-wav";
 import {
+  UI_LABELS,
   buildSpeechBriefingText,
   getSpeechLocale,
 } from "@/lib/presets-and-i18n";
@@ -63,11 +64,12 @@ interface SpeechRecognitionLike {
   stop: () => void;
 }
 
-function getTimeGreeting(): string {
+function getTimeGreeting(lang: AppLanguage): string {
   const hour = new Date().getHours();
-  if (hour < 12) return "Good Morning";
-  if (hour < 17) return "Good Afternoon";
-  return "Good Evening";
+  const labels = UI_LABELS[lang] || UI_LABELS.en;
+  if (hour < 12) return labels.greetingMorning;
+  if (hour < 17) return labels.greetingAfternoon;
+  return labels.greetingEvening;
 }
 
 function formatRelativeAge(iso: string): string {
@@ -126,7 +128,8 @@ export function GlassIrisHub({
   const rafRef = useRef<number | null>(null);
   const isRecRef = useRef(false);
 
-  const greeting = useMemo(() => getTimeGreeting(), []);
+  const labels = UI_LABELS[language] || UI_LABELS.en;
+  const greeting = useMemo(() => getTimeGreeting(language), [language]);
 
   useEffect(() => {
     return () => {
@@ -583,14 +586,14 @@ export function GlassIrisHub({
           {...anim(0.16)}
           className="mt-1.5 text-[24px] font-medium uppercase tracking-[-0.02em] text-white sm:text-[30px]"
         >
-          WHAT&apos;S ON YOUR SHIFT?
+          {labels.whatsOnYourShift}
         </motion.h2>
 
         <motion.p
           {...anim(0.24)}
           className="mt-1.5 text-sm text-[#8C8C8C]"
         >
-          Speak outgoing handovers in 5 languages or query live plant, ward, and dock logs.
+          {labels.hubSubline}
         </motion.p>
       </div>
 
@@ -613,8 +616,8 @@ export function GlassIrisHub({
           }}
           placeholder={
             composerMode === "ask"
-              ? "Ask Anything about pending work, CNC Machine #4, Bed 12, or safety alerts..."
-              : "Speak or dictate your outgoing shift update (Hinglish, Hindi, Marathi, Tamil, English)..."
+              ? labels.composerAskPlaceholder
+              : labels.composerLogPlaceholder
           }
           className="w-full resize-none bg-transparent text-sm text-white placeholder-[#6E6E6E] outline-none"
         />
@@ -651,7 +654,7 @@ export function GlassIrisHub({
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#1D1D1D] px-2.5 text-xs font-medium text-white transition hover:border-[#2F6BFF]/60"
             >
               <span>
-                {composerMode === "ask" ? "Ask Shift AI" : "Log Shift Update"}
+                {composerMode === "ask" ? labels.askShiftAi : labels.logShiftUpdate}
               </span>
               <ChevronDown className="h-3.5 w-3.5 text-[#8C8C8C]" />
             </button>
@@ -676,12 +679,12 @@ export function GlassIrisHub({
               {composerMode === "ask" ? (
                 <>
                   <Sparkles className="h-3.5 w-3.5 text-[#5A4CF5]" />
-                  <span>Deep Citations</span>
+                  <span>{labels.deepCitations}</span>
                 </>
               ) : (
                 <>
                   <Keyboard className="h-3.5 w-3.5 text-[#2F6BFF]" />
-                  <span>Wispr Fn</span>
+                  <span>{labels.wisprFn}</span>
                 </>
               )}
             </button>
@@ -731,12 +734,12 @@ export function GlassIrisHub({
               {isRecording ? (
                 <>
                   <MicOff className="h-3.5 w-3.5 text-[#38BDF8]" />
-                  <span>Stop</span>
+                  <span>{labels.stopBtn}</span>
                 </>
               ) : (
                 <>
                   <Mic className="h-3.5 w-3.5 text-[#2F6BFF]" />
-                  <span>Voice</span>
+                  <span>{labels.voiceBtn}</span>
                 </>
               )}
             </button>
@@ -829,7 +832,7 @@ export function GlassIrisHub({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-2.5">
             <div>
               <h3 className="text-sm font-semibold text-white">
-                Structured Handover Ready ({department})
+                {labels.draftReady} ({department})
               </h3>
               <p className="text-xs text-[#8C8C8C]">{draft.summary}</p>
             </div>
@@ -839,7 +842,7 @@ export function GlassIrisHub({
                 onClick={onOpenRecordStudio}
                 className="rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#25252A]"
               >
-                Edit in Studio
+                {labels.editInStudio}
               </button>
               <button
                 type="button"
@@ -852,31 +855,31 @@ export function GlassIrisHub({
                 ) : (
                   <Send className="h-3.5 w-3.5" />
                 )}
-                Publish Shift Log
+                {isPublishing ? labels.publishing : labels.publishShiftLog}
               </button>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <div className="rounded-lg bg-[#1B1B1F] p-2.5">
-              <span className="text-[#8C8C8C]">Safety Warnings</span>
+              <span className="text-[#8C8C8C]">{labels.safetyWarnings}</span>
               <p className="mt-0.5 text-base font-semibold text-[#A78BFA]">
                 {draft.safetyWarnings.length}
               </p>
             </div>
             <div className="rounded-lg bg-[#1B1B1F] p-2.5">
-              <span className="text-[#8C8C8C]">Equipment</span>
+              <span className="text-[#8C8C8C]">{labels.equipmentIssues}</span>
               <p className="mt-0.5 text-base font-semibold text-[#60A5FA]">
                 {draft.equipmentIssues.length}
               </p>
             </div>
             <div className="rounded-lg bg-[#1B1B1F] p-2.5">
-              <span className="text-[#8C8C8C]">Pending</span>
+              <span className="text-[#8C8C8C]">{labels.pendingWork}</span>
               <p className="mt-0.5 text-base font-semibold text-white">
                 {draft.pendingWork.length}
               </p>
             </div>
             <div className="rounded-lg bg-[#1B1B1F] p-2.5">
-              <span className="text-[#8C8C8C]">Completed</span>
+              <span className="text-[#8C8C8C]">{labels.completedTasks}</span>
               <p className="mt-0.5 text-base font-semibold text-[#38BDF8]">
                 {draft.completedTasks.length}
               </p>
@@ -904,10 +907,10 @@ export function GlassIrisHub({
           </span>
           <div>
             <div className="text-sm font-medium text-white">
-              Speak Shift Update
+              {labels.speakUpdateTitle}
             </div>
             <div className="text-xs text-[#8C8C8C]">
-              Log Outgoing Handover
+              {labels.speakUpdateSub}
             </div>
           </div>
         </button>
@@ -927,10 +930,10 @@ export function GlassIrisHub({
           </span>
           <div>
             <div className="text-sm font-medium text-white">
-              Inspect Open Hazards
+              {labels.inspectHazardsTitle}
             </div>
             <div className="text-xs text-[#8C8C8C]">
-              Check Uninspected Risks
+              {labels.inspectHazardsSub}
             </div>
           </div>
         </button>
@@ -945,10 +948,10 @@ export function GlassIrisHub({
           </span>
           <div>
             <div className="text-sm font-medium text-white">
-              {isBriefingPlaying ? "Stop Audio Briefing" : "Play Shift Briefing"}
+              {isBriefingPlaying ? labels.stopBriefingTitle : labels.playBriefingTitle}
             </div>
             <div className="text-xs text-[#8C8C8C]">
-              Listen in 5 Languages
+              {labels.playBriefingSub}
             </div>
           </div>
         </button>
@@ -957,7 +960,7 @@ export function GlassIrisHub({
       {/* Recent Conversations & Shift Logs Tree */}
       <motion.div {...anim(0.45)} className="mt-7 w-full">
         <div className="mb-2.5 text-xs font-medium uppercase tracking-wider text-[#6E6E6E]">
-          Recent Shift Context
+          {labels.recentShiftContext}
         </div>
 
         <div className="iris-tree-fade relative ml-2 space-y-3 border-l border-white/[0.1] pl-5">
@@ -990,7 +993,7 @@ export function GlassIrisHub({
           onClick={onOpenOverview}
           className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-[#8C8C8C] transition hover:text-white"
         >
-          <span>See More</span>
+          <span>{labels.seeMore}</span>
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </motion.div>

@@ -18,6 +18,8 @@ import {
 } from "@/types/handover";
 import {
   STARTER_AI_QUESTIONS,
+  STARTER_AI_QUESTIONS_BY_LANG,
+  UI_LABELS,
   getSpeechLocale,
 } from "@/lib/presets-and-i18n";
 
@@ -41,14 +43,29 @@ interface SpeechRecognitionLike {
 }
 
 export function AskAiTab({ department, language }: AskAiTabProps) {
+  const labels = UI_LABELS[language] || UI_LABELS.en;
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome-1",
       role: "assistant",
       timestamp: new Date().toISOString(),
-      text: "Namaste! Ask me anything about pending tasks, machine faults, patient vitals, or unresolved safety warnings. Every answer is grounded strictly in your persisted shift logs.",
+      text: (UI_LABELS[language] || UI_LABELS.en).welcomeMessage,
     },
   ]);
+
+  useEffect(() => {
+    setMessages((prev) => {
+      if (prev.length === 1 && prev[0].id === "welcome-1") {
+        return [
+          {
+            ...prev[0],
+            text: (UI_LABELS[language] || UI_LABELS.en).welcomeMessage,
+          },
+        ];
+      }
+      return prev;
+    });
+  }, [language]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [readAloud, setReadAloud] = useState(true);
@@ -205,10 +222,10 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
           </div>
           <div>
             <h2 className="text-base font-bold text-white">
-              Ask AI Shift Assistant (Grounded Retrieval)
+              {labels.askAiTitle}
             </h2>
             <p className="text-xs text-slate-400">
-              Cites real Department, Shift, Equipment Status &amp; Safety Actions
+              {labels.askAiSub}
             </p>
           </div>
         </div>
@@ -231,12 +248,12 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
           {readAloud ? (
             <>
               <Volume2 className="h-4 w-4" />
-              Read Answer Aloud: ON
+              {labels.readAloudOn}
             </>
           ) : (
             <>
               <VolumeX className="h-4 w-4" />
-              Read Answer Aloud: OFF
+              {labels.readAloudOff}
             </>
           )}
         </button>
@@ -245,10 +262,10 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
       {/* Quick-Tap Starter Question Chips */}
       <div className="border-b border-slate-800/80 bg-slate-950/50 px-5 py-3">
         <div className="mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-          Quick-Tap Shift Questions
+          {labels.quickTapQuestions}
         </div>
         <div className="flex flex-wrap gap-2">
-          {STARTER_AI_QUESTIONS.map((q) => (
+          {(STARTER_AI_QUESTIONS_BY_LANG[language] || STARTER_AI_QUESTIONS).map((q) => (
             <button
               key={q}
               type="button"
@@ -284,7 +301,7 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
                 <div className="mt-3 space-y-1.5 border-t border-slate-800 pt-2.5">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    Verified Log Citations
+                    {labels.verifiedLogCitations}
                   </div>
                   <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                     {msg.citations.map((c, idx) => (
@@ -319,7 +336,7 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
                     className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-[11px] font-semibold text-sky-300 hover:bg-slate-800"
                   >
                     <Volume2 className="h-3.5 w-3.5" />
-                    Replay Audio
+                    {labels.replayAudio}
                   </button>
                 </div>
               )}
@@ -330,7 +347,7 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
         {isLoading && (
           <div className="flex items-center gap-2 text-xs font-semibold text-sky-400">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Checking persisted shift logs...
+            {labels.checkingLogs}
           </div>
         )}
         <div ref={endRef} />
@@ -367,7 +384,7 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask by voice, Wispr Flow (Fn), or text: CNC Machine #4, Bed 12..."
+          placeholder={labels.askPlaceholder}
           className="min-h-[48px] flex-1 rounded-xl border border-slate-700 bg-slate-900 px-4 text-sm text-white placeholder-slate-500 outline-none focus:border-sky-400"
         />
 
@@ -386,7 +403,7 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
           className="flex min-h-[48px] shrink-0 items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 text-sm font-extrabold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
         >
           <Send className="h-4 w-4" />
-          <span className="hidden sm:inline">Ask</span>
+          <span className="hidden sm:inline">{labels.askBtn}</span>
         </button>
       </form>
     </div>

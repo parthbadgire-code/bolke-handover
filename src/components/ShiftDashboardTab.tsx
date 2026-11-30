@@ -29,6 +29,8 @@ import {
   UI_LABELS,
   buildSpeechBriefingText,
   getSpeechLocale,
+  localizeDepartment,
+  localizeShift,
 } from "@/lib/presets-and-i18n";
 
 interface ShiftDashboardTabProps {
@@ -141,8 +143,11 @@ export function ShiftDashboardTab({
       warningId?: string;
     }> = [];
 
+    const currentLabels = UI_LABELS[language] || UI_LABELS.en;
     for (const h of handovers) {
       const view = h.translations[language] || h.translations.en;
+      const deptLoc = localizeDepartment(h.department, language);
+      const shiftLoc = localizeShift(h.shift, language);
 
       for (const eq of h.equipmentIssues) {
         if (eq.maintenanceStatus === "UNINSPECTED") {
@@ -157,10 +162,10 @@ export function ShiftDashboardTab({
           items.push({
             key: `${h.id}-${eq.id}`,
             handoverId: h.id,
-            department: h.department,
-            shift: h.shift,
+            department: deptLoc,
+            shift: shiftLoc,
             headline: `${teq?.equipment || eq.equipment} — ${teq?.issue || eq.issue}`,
-            statusText: "Maintenance: NOT YET INSPECTED",
+            statusText: currentLabels.notYetInspected,
             instruction: teq?.safetyInstruction || eq.safetyInstruction,
             warningId: matchingWarn?.id,
           });
@@ -177,10 +182,10 @@ export function ShiftDashboardTab({
             items.push({
               key: `${h.id}-${w.id}`,
               handoverId: h.id,
-              department: h.department,
-              shift: h.shift,
+              department: deptLoc,
+              shift: shiftLoc,
               headline: tw?.title || w.title,
-              statusText: "PRIORITY SAFETY ALERT (UNACKNOWLEDGED)",
+              statusText: currentLabels.unackAlert,
               instruction: tw?.actionRequired || w.actionRequired,
               warningId: w.id,
             });
@@ -335,10 +340,10 @@ export function ShiftDashboardTab({
               </span>
               <div>
                 <h2 className="text-sm font-semibold uppercase tracking-wider text-white sm:text-base">
-                  Active Priority Safety &amp; Equipment Alerts ({criticalBanners.length})
+                  {labels.activeAlertsTitle} ({criticalBanners.length})
                 </h2>
                 <p className="text-xs text-[#A5B4FC]">
-                  Review and acknowledge hazards before starting machinery or shift tasks
+                  {labels.activeAlertsSub}
                 </p>
               </div>
             </div>
@@ -365,7 +370,7 @@ export function ShiftDashboardTab({
                       {b.headline}
                     </p>
                     <p className="text-xs font-medium text-[#93C5FD]">
-                      Safety Instruction: {b.instruction}
+                      {labels.safetyInstruction}: {b.instruction}
                     </p>
                   </div>
 
@@ -403,7 +408,7 @@ export function ShiftDashboardTab({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search equipment, patient, batch..."
+                placeholder={labels.searchPlaceholder}
                 className="min-h-[46px] w-full rounded-xl border border-white/[0.08] bg-[#1D1D1D] pl-10 pr-3 text-sm text-white placeholder-[#6E6E6E] outline-none focus:border-[#2F6BFF]"
               />
             </div>
@@ -414,10 +419,10 @@ export function ShiftDashboardTab({
               className="min-h-[46px] rounded-xl border border-white/[0.08] bg-[#1D1D1D] px-3 text-sm text-white outline-none focus:border-[#2F6BFF]"
               aria-label="Filter by Department"
             >
-              <option value="ALL">All Departments</option>
+              <option value="ALL">{labels.allDepartments}</option>
               {allDepartments.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {localizeDepartment(d, language)}
                 </option>
               ))}
             </select>
@@ -428,10 +433,10 @@ export function ShiftDashboardTab({
               className="min-h-[46px] rounded-xl border border-white/[0.08] bg-[#1D1D1D] px-3 text-sm text-white outline-none focus:border-[#2F6BFF]"
               aria-label="Filter by Shift"
             >
-              <option value="ALL">All Shifts</option>
+              <option value="ALL">{labels.allShifts}</option>
               {SHIFTS.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {localizeShift(s, language)}
                 </option>
               ))}
             </select>
@@ -446,7 +451,7 @@ export function ShiftDashboardTab({
               }`}
             >
               <Filter className="h-4 w-4" />
-              Unresolved Alerts Only
+              {labels.unresolvedOnly}
             </button>
           </div>
 
@@ -458,7 +463,7 @@ export function ShiftDashboardTab({
               className="flex min-h-[46px] items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#1D1D1D] px-4 text-xs font-semibold text-white/90 hover:border-[#2F6BFF]/50 disabled:opacity-50"
             >
               <Download className="h-4 w-4" />
-              Export CSV
+              {labels.exportCsv}
             </button>
 
             <button
@@ -491,10 +496,10 @@ export function ShiftDashboardTab({
       {filteredHandovers.length === 0 ? (
         <div className="glass-card p-10 text-center">
           <p className="text-base font-semibold text-white">
-            No shift handovers recorded yet.
+            {labels.noHandoversYet}
           </p>
           <p className="mt-1 text-xs text-[#8C8C8C]">
-            Use Chat Mode or Record Studio to capture a real voice or text shift update.
+            {labels.noHandoversSub}
           </p>
         </div>
       ) : (
@@ -519,10 +524,10 @@ export function ShiftDashboardTab({
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-lg border border-[#2F6BFF]/40 bg-[#2F6BFF]/15 px-2.5 py-1 text-xs font-semibold text-[#93C5FD]">
-                        {h.department}
+                        {localizeDepartment(h.department, language)}
                       </span>
                       <span className="rounded-lg border border-white/[0.08] bg-[#1D1D1D] px-2.5 py-1 text-xs font-medium text-white/90">
-                        {h.shift}
+                        {localizeShift(h.shift, language)}
                       </span>
                       <span className="flex items-center gap-1 text-xs text-[#8C8C8C]">
                         <Clock className="h-3.5 w-3.5" />
@@ -535,7 +540,7 @@ export function ShiftDashboardTab({
                       )}
                     </div>
                     <p className="mt-2 text-xs text-[#8C8C8C]">
-                      Outgoing Lead:{" "}
+                      {labels.outgoingLead}:{" "}
                       <span className="font-medium text-white">
                         {h.outgoingWorkerName}
                       </span>{" "}
@@ -588,7 +593,7 @@ export function ShiftDashboardTab({
                   <div className="mt-4 rounded-xl border border-[#2F6BFF]/30 bg-[#181A24] p-3">
                     <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#93C5FD]">
                       <FileAudio className="h-4 w-4" />
-                      Original Outgoing Voice Note{" "}
+                      {labels.originalVoiceNote}{" "}
                       {h.audioDurationSec ? `(${h.audioDurationSec}s)` : ""}
                     </div>
                     <audio controls src={h.audioUrl} className="h-10 w-full" />
@@ -733,7 +738,7 @@ export function ShiftDashboardTab({
                                     }
                                     className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl border border-[#435BF8]/50 bg-[#435BF8]/15 px-3 text-xs font-semibold text-[#A5B4FC] hover:bg-[#435BF8]/25"
                                   >
-                                    Mark In Repair
+                                    {labels.markInRepair}
                                   </button>
                                 )}
                                 <button
@@ -749,7 +754,7 @@ export function ShiftDashboardTab({
                                   }
                                   className="flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-[#38BDF8]/20 px-3 text-xs font-semibold text-[#7DD3FC] ring-1 ring-[#38BDF8]/50 hover:bg-[#38BDF8]/30"
                                 >
-                                  Mark Resolved
+                                  {labels.markResolved}
                                 </button>
                               </div>
                             )}
@@ -766,7 +771,7 @@ export function ShiftDashboardTab({
                     </h3>
                     {h.pendingWork.length === 0 ? (
                       <p className="text-xs text-[#6E6E6E]">
-                        No pending tasks recorded.
+                        {labels.noPendingTasks}
                       </p>
                     ) : (
                       h.pendingWork.map((task) => {
@@ -818,8 +823,8 @@ export function ShiftDashboardTab({
                             <p
                               className={`mt-2 text-sm font-medium ${
                                 isDone
-                                  ? "text-[#93C5FD] line-through opacity-75"
-                                  : "text-white"
+                                    ? "text-[#93C5FD] line-through opacity-75"
+                                    : "text-white"
                               }`}
                             >
                               {tText}
@@ -917,14 +922,14 @@ export function ShiftDashboardTab({
                             [h.id]: e.target.value,
                           }))
                         }
-                        placeholder="Add follow-up task..."
+                        placeholder={labels.addFollowUpTask}
                         className="min-h-[42px] flex-1 rounded-lg border border-white/[0.08] bg-[#121215] px-3 text-xs text-white placeholder-[#6E6E6E] outline-none focus:border-[#2F6BFF]"
                       />
                       <button
                         type="submit"
                         className="flex min-h-[42px] items-center gap-1 rounded-lg border border-[#2F6BFF]/40 bg-[#2F6BFF]/15 px-3 text-xs font-semibold text-[#93C5FD] hover:bg-[#2F6BFF]/25"
                       >
-                        <Plus className="h-3.5 w-3.5" /> Add
+                        <Plus className="h-3.5 w-3.5" /> {labels.addBtn}
                       </button>
                     </form>
                   </div>
@@ -938,7 +943,7 @@ export function ShiftDashboardTab({
                       </h3>
                       {view.completedTasks.length === 0 ? (
                         <p className="text-xs text-[#6E6E6E]">
-                          No completed items listed.
+                          {labels.noCompletedTasks}
                         </p>
                       ) : (
                         <ul className="space-y-2">
@@ -959,7 +964,7 @@ export function ShiftDashboardTab({
                     <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#18181B] p-4">
                       <h3 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#93C5FD]">
                         <MessageSquarePlus className="h-4 w-4 text-[#2F6BFF]" />
-                        Shift Notes &amp; Audit Comments
+                        {labels.shiftNotesTitle}
                       </h3>
                       {h.shiftNotes && h.shiftNotes.length > 0 && (
                         <div className="space-y-1.5">
@@ -999,14 +1004,14 @@ export function ShiftDashboardTab({
                               [h.id]: e.target.value,
                             }))
                           }
-                          placeholder="Add verification note..."
+                          placeholder={labels.addNotePlaceholder}
                           className="min-h-[42px] flex-1 rounded-lg border border-white/[0.08] bg-[#121215] px-3 text-xs text-white placeholder-[#6E6E6E] outline-none focus:border-[#2F6BFF]"
                         />
                         <button
                           type="submit"
                           className="flex min-h-[42px] items-center gap-1 rounded-lg border border-[#2F6BFF]/40 bg-[#2F6BFF]/15 px-3 text-xs font-semibold text-[#93C5FD] hover:bg-[#2F6BFF]/25"
                         >
-                          <Plus className="h-3.5 w-3.5" /> Note
+                          <Plus className="h-3.5 w-3.5" /> {labels.noteBtn}
                         </button>
                       </form>
                     </div>

@@ -38,6 +38,7 @@ import {
 import {
   LANGUAGES,
   SAMPLE_TRANSCRIPTS,
+  UI_LABELS,
   getSpeechLocale,
 } from "@/lib/presets-and-i18n";
 import { convertAudioBlobToWav16k } from "@/lib/audio-wav";
@@ -101,6 +102,7 @@ export function RecordHandoverTab({
   onSelectPresetContext,
   onHandoverPublished,
 }: RecordHandoverTabProps) {
+  const labels = UI_LABELS[language] || UI_LABELS.en;
   const [workerName, setWorkerName] = useState(
     defaultOperatorName || "Shift Supervisor"
   );
@@ -1133,11 +1135,10 @@ export function RecordHandoverTab({
           <div className="flex flex-col justify-between gap-3 border-b border-white/[0.07] pb-4 sm:flex-row sm:items-center">
             <div>
               <h2 className="text-lg font-bold text-white">
-                Review &amp; Edit Structured Handover
+                {labels.reviewTitle}
               </h2>
               <p className="text-xs text-[#8C8C8C]">
-                Verify priorities, maintenance status, and safety instructions
-                before publishing to the incoming shift.
+                {labels.reviewSub}
               </p>
             </div>
 
@@ -1453,12 +1454,12 @@ export function RecordHandoverTab({
               {isPublishing ? (
                 <>
                   <Loader2 className="h-5 w-5 animate-spin" />
-                  Publishing to Shift Log...
+                  {labels.publishing}
                 </>
               ) : (
                 <>
                   <Send className="h-5 w-5" />
-                  Publish Shift Handover
+                  {labels.publishShiftLog}
                 </>
               )}
             </button>

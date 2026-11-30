@@ -6,10 +6,12 @@ export type DefaultFacilityDepartment =
 
 export type FacilityDepartment = DefaultFacilityDepartment | (string & {});
 
-export type ShiftType =
+export type DefaultShiftType =
   | "Morning (06:00–14:00)"
   | "Evening (14:00–22:00)"
   | "Night (22:00–06:00)";
+
+export type ShiftType = DefaultShiftType | (string & {});
 
 export type AppLanguage = "en" | "hinglish" | "hi" | "mr" | "ta";
 

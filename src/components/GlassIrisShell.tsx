@@ -21,7 +21,14 @@ import {
   FacilityDepartment,
   ShiftType,
 } from "@/types/handover";
-import { DEPARTMENTS, LANGUAGES, SHIFTS } from "@/lib/presets-and-i18n";
+import {
+  DEPARTMENTS,
+  LANGUAGES,
+  SHIFTS,
+  UI_LABELS,
+  localizeDepartment,
+  localizeShift,
+} from "@/lib/presets-and-i18n";
 
 export type IrisTab = "chat" | "overview" | "record";
 
@@ -75,6 +82,7 @@ export function GlassIrisShell({
   children,
 }: GlassIrisShellProps) {
   const prefersReducedMotion = useReducedMotion();
+  const labels = UI_LABELS[language] || UI_LABELS.en;
   const allDepartments = Array.from(
     new Set([...DEPARTMENTS, ...customDepartments])
   );
@@ -87,10 +95,10 @@ export function GlassIrisShell({
 
   const breadcrumbLabel =
     activeTab === "chat"
-      ? "AI Assistant"
+      ? labels.chatMode
       : activeTab === "overview"
-        ? "Shift Overview"
-        : "Record Studio";
+        ? labels.overviewMode
+        : labels.recordStudioMode;
 
   const railAnim = prefersReducedMotion
     ? {}
@@ -266,7 +274,7 @@ export function GlassIrisShell({
                     onTabChange("overview");
                   }
                 }}
-                placeholder="Search Anything..."
+                placeholder={labels.searchPlaceholder}
                 className="h-9 w-full rounded-xl border border-white/[0.08] bg-[#151515]/85 pl-8 pr-3 text-xs font-medium text-[#A9BEDE] placeholder-[#7C93B8]/80 backdrop-blur-md outline-none transition focus:border-[#2F6BFF]/70"
               />
             </div>
@@ -330,7 +338,7 @@ export function GlassIrisShell({
                   : "text-[#8C8C8C] hover:text-white"
               }`}
             >
-              Chat Mode
+              {labels.chatMode}
             </button>
             <button
               type="button"
@@ -341,7 +349,7 @@ export function GlassIrisShell({
                   : "text-[#8C8C8C] hover:text-white"
               }`}
             >
-              Overview
+              {labels.overviewMode}
             </button>
             <button
               type="button"
@@ -352,7 +360,7 @@ export function GlassIrisShell({
                   : "text-[#8C8C8C] hover:text-white"
               }`}
             >
-              Record Studio
+              {labels.recordStudioMode}
             </button>
           </div>
 
@@ -368,7 +376,7 @@ export function GlassIrisShell({
             >
               {allDepartments.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {localizeDepartment(d, language)}
                 </option>
               ))}
             </select>
@@ -381,7 +389,7 @@ export function GlassIrisShell({
             >
               {SHIFTS.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {localizeShift(s, language)}
                 </option>
               ))}
             </select>
@@ -440,7 +448,7 @@ export function GlassIrisShell({
             }`}
           >
             <Sparkles className="h-4 w-4" />
-            Chat Mode
+            {labels.chatMode}
           </button>
           <button
             type="button"
@@ -452,7 +460,7 @@ export function GlassIrisShell({
             }`}
           >
             <Layers className="h-4 w-4" />
-            Overview
+            {labels.overviewMode}
           </button>
           <button
             type="button"
@@ -464,7 +472,7 @@ export function GlassIrisShell({
             }`}
           >
             <Mic className="h-4 w-4" />
-            Record
+            {labels.recordStudioMode}
           </button>
         </div>
       </nav>
