@@ -158,6 +158,7 @@ export interface PublicSettingsSummary {
   operatorName: string;
   customDepartments: string[];
   customDictionary: string[];
+  storageMode?: "postgres" | "file";
   envKeysDetected: {
     wispr: boolean;
     gemini: boolean;

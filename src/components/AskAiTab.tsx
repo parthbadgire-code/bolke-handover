@@ -16,12 +16,14 @@ import {
   ChatMessage,
   FacilityDepartment,
 } from "@/types/handover";
+import { apiFetch } from "@/lib/api-client";
 import {
   STARTER_AI_QUESTIONS,
   STARTER_AI_QUESTIONS_BY_LANG,
   UI_LABELS,
   getSpeechLocale,
 } from "@/lib/presets-and-i18n";
+import { playMultilingualSpeech, stopAllSpeech } from "@/lib/tts-client";
 
 interface AskAiTabProps {
   department: FacilityDepartment;
@@ -81,9 +83,7 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
 
   useEffect(() => {
     return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopAllSpeech();
       if (recRef.current) {
         try {
           recRef.current.stop();
@@ -95,15 +95,7 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
   }, []);
 
   const speakAnswer = (text: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const clean = text.replace(/\*\*/g, "").replace(/•/g, "");
-    const utterance = new SpeechSynthesisUtterance(clean);
-    utterance.lang = getSpeechLocale(language);
-    utterance.rate = 1.0;
-    window.speechSynthesis.speak(utterance);
+    void playMultilingualSpeech({ text, language });
   };
 
   const askQuestion = async (questionText: string) => {
@@ -122,7 +114,7 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
     setIsLoading(true);
 
     try {
-      const res = await fetch("/api/chat", {
+      const res = await apiFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -235,8 +227,8 @@ export function AskAiTab({ department, language }: AskAiTabProps) {
           onClick={() => {
             const next = !readAloud;
             setReadAloud(next);
-            if (!next && typeof window !== "undefined" && "speechSynthesis" in window) {
-              window.speechSynthesis.cancel();
+            if (!next) {
+              stopAllSpeech();
             }
           }}
           className={`flex min-h-[48px] items-center gap-2 rounded-xl border px-4 text-xs font-bold transition ${

@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getEngineStatus } from "@/lib/ai-engine";
+import {
+  formatActorDisplay,
+  getRequestUser,
+  unauthorizedResponse,
+} from "@/lib/auth";
+import { emitHandoverEvent } from "@/lib/events-bus";
 import { syncTranslationsWithDraft } from "@/lib/local-nlp";
 import { createHandover, readHandovers } from "@/lib/storage";
 import {
@@ -10,7 +16,10 @@ import {
   StructuredHandoverDraft,
 } from "@/types/handover";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const user = await getRequestUser(req);
+  if (!user) return unauthorizedResponse();
+
   try {
     const handovers = await readHandovers();
     const engineStatus = await getEngineStatus();
@@ -27,6 +36,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const user = await getRequestUser(req);
+  if (!user) return unauthorizedResponse();
+
   try {
     const body = await req.json();
     const {
@@ -59,14 +71,15 @@ export async function POST(req: NextRequest) {
     const engineStatus = await getEngineStatus();
     const nowIso = new Date().toISOString();
     const syncedTranslations = syncTranslationsWithDraft(draft);
+    const authenticatedActor = formatActorDisplay(user);
+    const leadName = outgoingWorkerName?.trim() || authenticatedActor;
 
     const record: HandoverRecord = {
       id: `ho-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       department,
       shift,
       createdAt: nowIso,
-      outgoingWorkerName:
-        outgoingWorkerName?.trim() || "Outgoing Shift Supervisor",
+      outgoingWorkerName: leadName,
       sourceLanguage: sourceLanguage || "hinglish",
       rawTranscript: rawTranscript.trim(),
       aiEngineUsed: engineStatus.mode,
@@ -88,14 +101,19 @@ export async function POST(req: NextRequest) {
         {
           id: `ae-${Date.now().toString(36)}`,
           action: "CREATED",
-          actor: outgoingWorkerName?.trim() || "Outgoing Shift Supervisor",
+          actor: authenticatedActor,
           timestamp: nowIso,
-          displayMessage: `Published by ${outgoingWorkerName?.trim() || "Outgoing Shift"} (${department})`,
+          displayMessage: `Published by ${leadName} (${department})`,
         },
       ],
     };
 
     const created = await createHandover(record);
+    emitHandoverEvent({
+      type: "created",
+      handoverId: created.id,
+      actor: authenticatedActor,
+    });
     return NextResponse.json({ handover: created }, { status: 201 });
   } catch (error) {
     return NextResponse.json(

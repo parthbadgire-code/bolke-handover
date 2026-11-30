@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
+import { audioGet, isPostgresEnabled } from "@/lib/db";
 import { getDataDir } from "@/lib/settings-storage";
 
 const MIME_MAP: Record<string, string> = {
@@ -22,6 +23,21 @@ export async function GET(
     const safeName = path.basename(filename);
     if (!safeName || safeName !== filename) {
       return NextResponse.json({ error: "Invalid filename" }, { status: 400 });
+    }
+
+    if (isPostgresEnabled()) {
+      const record = await audioGet(safeName);
+      if (!record) {
+        return NextResponse.json({ error: "Audio not found" }, { status: 404 });
+      }
+      return new NextResponse(new Uint8Array(record.data), {
+        status: 200,
+        headers: {
+          "Content-Type": record.contentType || "audio/wav",
+          "Content-Length": String(record.data.byteLength),
+          "Cache-Control": "public, max-age=31536000, immutable",
+        },
+      });
     }
 
     const filePath = path.join(getDataDir(), "audio", safeName);

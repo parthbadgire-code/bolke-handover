@@ -27,12 +27,14 @@ import {
   StructuredHandoverDraft,
 } from "@/types/handover";
 import { GlassIrisOrb } from "@/components/GlassIrisOrb";
+import { apiFetch } from "@/lib/api-client";
 import { convertAudioBlobToWav16k } from "@/lib/audio-wav";
 import {
   UI_LABELS,
   buildSpeechBriefingText,
   getSpeechLocale,
 } from "@/lib/presets-and-i18n";
+import { playMultilingualSpeech, stopAllSpeech } from "@/lib/tts-client";
 
 interface GlassIrisHubProps {
   firstName: string;
@@ -134,9 +136,7 @@ export function GlassIrisHub({
   useEffect(() => {
     return () => {
       stopVoiceCapture();
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopAllSpeech();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -210,7 +210,7 @@ export function GlassIrisHub({
         fd.append("department", department);
         if (beforeText) fd.append("beforeText", beforeText);
 
-        const res = await fetch("/api/transcribe", {
+        const res = await apiFetch("/api/transcribe", {
           method: "POST",
           body: fd,
         });
@@ -241,7 +241,7 @@ export function GlassIrisHub({
     }
 
     if (hasWisprKey) {
-      fetch("/api/transcribe/warmup", { method: "POST" }).catch(
+      apiFetch("/api/transcribe/warmup", { method: "POST" }).catch(
         () => undefined
       );
     }
@@ -345,15 +345,12 @@ export function GlassIrisHub({
   };
 
   const speakText = (text: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const clean = text.replace(/\*\*/g, "").replace(/•/g, "");
-    const u = new SpeechSynthesisUtterance(clean);
-    u.lang = getSpeechLocale(language);
-    u.rate = 0.98;
-    u.onend = () => setIsBriefingPlaying(false);
-    u.onerror = () => setIsBriefingPlaying(false);
-    window.speechSynthesis.speak(u);
+    void playMultilingualSpeech({
+      text,
+      language,
+      onEnd: () => setIsBriefingPlaying(false),
+      onError: () => setIsBriefingPlaying(false),
+    });
   };
 
   const runAskShiftAi = async (questionText: string) => {
@@ -372,7 +369,7 @@ export function GlassIrisHub({
     setIsProcessing(true);
 
     try {
-      const res = await fetch("/api/chat", {
+      const res = await apiFetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: trimmed, department, language }),
@@ -410,7 +407,7 @@ export function GlassIrisHub({
     setIsProcessing(true);
     setStatusNotice(null);
     try {
-      const res = await fetch("/api/handovers/structure", {
+      const res = await apiFetch("/api/handovers/structure", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -455,13 +452,16 @@ export function GlassIrisHub({
           audioBlob,
           audioBlob.type.includes("wav") ? "handover.wav" : "handover.webm"
         );
-        const upRes = await fetch("/api/audio", { method: "POST", body: fd });
+        const upRes = await apiFetch("/api/audio", {
+          method: "POST",
+          body: fd,
+        });
         if (upRes.ok) {
           const up = await upRes.json();
           persistedAudioUrl = up.audioUrl;
         }
       }
-      const res = await fetch("/api/handovers", {
+      const res = await apiFetch("/api/handovers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -489,12 +489,8 @@ export function GlassIrisHub({
   };
 
   const handlePlayLatestBriefing = () => {
-    if (
-      isBriefingPlaying &&
-      typeof window !== "undefined" &&
-      "speechSynthesis" in window
-    ) {
-      window.speechSynthesis.cancel();
+    if (isBriefingPlaying) {
+      stopAllSpeech();
       setIsBriefingPlaying(false);
       return;
     }
@@ -694,12 +690,8 @@ export function GlassIrisHub({
               onClick={() => {
                 const next = !readAloud;
                 setReadAloud(next);
-                if (
-                  !next &&
-                  typeof window !== "undefined" &&
-                  "speechSynthesis" in window
-                ) {
-                  window.speechSynthesis.cancel();
+                if (!next) {
+                  stopAllSpeech();
                 }
               }}
               title="Toggle voice readout"

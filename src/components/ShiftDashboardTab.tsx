@@ -23,6 +23,7 @@ import {
   MaintenanceStatus,
   PendingPriority,
 } from "@/types/handover";
+import { resolveMediaUrl } from "@/lib/api-client";
 import {
   DEPARTMENTS,
   SHIFTS,
@@ -32,6 +33,7 @@ import {
   localizeDepartment,
   localizeShift,
 } from "@/lib/presets-and-i18n";
+import { playMultilingualSpeech, stopAllSpeech } from "@/lib/tts-client";
 
 interface ShiftDashboardTabProps {
   handovers: HandoverRecord[];
@@ -100,35 +102,27 @@ export function ShiftDashboardTab({
 
   useEffect(() => {
     return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopAllSpeech();
     };
   }, []);
 
   const stopSpeech = () => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopAllSpeech();
     setSpeakingId(null);
   };
 
   const speakText = (id: string, text: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      return;
-    }
     if (speakingId === id) {
       stopSpeech();
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = getSpeechLocale(language);
-    utterance.rate = 0.96;
-    utterance.onend = () => setSpeakingId(null);
-    utterance.onerror = () => setSpeakingId(null);
     setSpeakingId(id);
-    window.speechSynthesis.speak(utterance);
+    void playMultilingualSpeech({
+      text,
+      language,
+      onEnd: () => setSpeakingId(null),
+      onError: () => setSpeakingId(null),
+    });
   };
 
   const criticalBanners = useMemo(() => {
@@ -596,7 +590,11 @@ export function ShiftDashboardTab({
                       {labels.originalVoiceNote}{" "}
                       {h.audioDurationSec ? `(${h.audioDurationSec}s)` : ""}
                     </div>
-                    <audio controls src={h.audioUrl} className="h-10 w-full" />
+                    <audio
+                      controls
+                      src={resolveMediaUrl(h.audioUrl)}
+                      className="h-10 w-full"
+                    />
                   </div>
                 )}
 
@@ -805,7 +803,7 @@ export function ShiftDashboardTab({
                                   className={`rounded px-2 py-0.5 text-[10px] font-semibold ${
                                     isDone
                                       ? "bg-[#38BDF8]/20 text-[#7DD3FC]"
-                                      : isInProg
+                                      : isInProgo
                                         ? "bg-[#2F6BFF]/20 text-[#93C5FD]"
                                         : "bg-[#1D1D22] text-[#8C8C8C]"
                                   }`}

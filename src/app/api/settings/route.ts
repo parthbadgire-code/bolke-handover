@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getEngineStatus } from "@/lib/ai-engine";
+import { getRequestUser, unauthorizedResponse } from "@/lib/auth";
 import {
   getEffectiveSettings,
   getPublicSettingsSummary,
@@ -7,7 +8,10 @@ import {
   writeRuntimeSettings,
 } from "@/lib/settings-storage";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const user = await getRequestUser(req);
+  if (!user) return unauthorizedResponse();
+
   try {
     const summary = await getPublicSettingsSummary();
     const effective = await getEffectiveSettings();
@@ -30,6 +34,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const user = await getRequestUser(req);
+  if (!user) return unauthorizedResponse();
+
   try {
     const body = await req.json();
     await writeRuntimeSettings(body);

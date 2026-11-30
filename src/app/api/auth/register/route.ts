@@ -4,7 +4,6 @@ import {
   createSessionToken,
   registerUser,
 } from "@/lib/auth";
-import { writeRuntimeSettings } from "@/lib/settings-storage";
 
 export async function POST(req: NextRequest) {
   try {
@@ -19,13 +18,9 @@ export async function POST(req: NextRequest) {
         typeof body?.department === "string" ? body.department : undefined,
     });
 
-    const operatorDisplay = user.role
-      ? `${user.name} (${user.role})`
-      : user.name;
-    await writeRuntimeSettings({ operatorName: operatorDisplay });
     const token = await createSessionToken(user);
 
-    const res = NextResponse.json({ user }, { status: 201 });
+    const res = NextResponse.json({ user, token }, { status: 201 });
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
@@ -36,8 +31,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     return NextResponse.json(
       {
-        error:
-          error instanceof Error ? error.message : "Registration failed",
+        error: error instanceof Error ? error.message : "Registration failed",
       },
       { status: 400 }
     );

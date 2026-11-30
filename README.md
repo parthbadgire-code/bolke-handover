@@ -15,67 +15,50 @@ Bolke Handover natively integrates **Wispr Flow** in two complementary ways so i
    - **Cold-Start Warmup**: Tapping the microphone fires a non-blocking warmup (`GET /api/v1/dash/warmup_dash` via `POST /api/transcribe/warmup`).
    - **Context-Aware `dictionary_context` & Continuation**: Every call automatically injects active facility terminology, custom jargon, and live equipment/patient names (`src/lib/wispr-dictionary.ts`) plus `textbox_contents.before_text` so code-switched Hinglish machine IDs (`CNC Machine #4`, `ICU-B`, `Cold-chain`, `SpO2`) transcribe with auto-edits and high precision.
 2. **Wispr Flow Desktop Push-to-Talk (`Fn`) Mode**:
-   - Click **"Dictate with Wispr Flow Desktop (`Fn`)"** in **Record Handover** (or **Wispr Fn** in **Ask AI**), hold `Fn`, and speak naturally—Wispr Flow auto-edits filler words and mid-sentence corrections straight into the transcript, with an optional **Auto-Structure on Pause (1.8s)** trigger and 1-click **Copy Terms for Wispr Flow App**.
+   - Click **"Wispr Fn"** in Chat Mode or **"Dictate with Wispr Flow Desktop (`Fn`)"** in **Record Studio**, hold `Fn`, and speak naturally—Wispr Flow auto-edits filler words and mid-sentence corrections straight into the transcript, with an optional **Auto-Structure on Pause (1.8s)** trigger and 1-click **Copy Terms for Wispr Flow App**.
 
 ---
 
 ## Key Capabilities
 
-1. **Zero-Key Boot Guarantee (`Engine: Local Smart Parser (No-Key Mode)`)**:
-   - Boots cleanly via `docker compose up --build` on `http://localhost:3000` with **no `.env` file or external API keys required**.
-   - Dual-mode AI engine (`src/lib/ai-engine.ts`): uses `@google/genai` (`gemini-4-hydrogen`) or OpenAI (`gpt-4o-mini`) when `GEMINI_API_KEY` or `OPENAI_API_KEY` is provided, and runs our deterministic multilingual NLP parser & grounded retrieval responder (`src/lib/local-nlp.ts`) automatically whenever no key is set (or if external calls fail).
-2. **Voice-First Outgoing Handover (`Record Handover` tab)**:
-   - Live browser Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) dynamically localized for `en-IN`, `hi-IN`, `mr-IN`, and `ta-IN`, with live audio waveform bars, recording timer, interim preview, and editable fallback box.
-   - 4 one-click realistic Indian workplace presets (Factory Hinglish, Hospital ICU-B Hinglish/Hindi, Warehouse English/Hinglish, Hotel Marathi/Hinglish).
-   - Inline review editor for priorities, maintenance statuses, safety warnings, and multilingual previews before publishing.
-3. **Incoming Shift Safety & Accountability (`Shift Dashboard` tab)**:
-   - High-contrast Crimson Red alert banner surfacing `UNINSPECTED` machinery faults and unacknowledged `CRITICAL` safety warnings.
-   - Instant 5-language switching (`English`, `Hinglish`, `हिन्दी`, `मराठी`, `தமிழ்`) and hands-free **"Listen to Briefing"** audio playback (`window.speechSynthesis`).
-   - One-tap sign-off actions (`Acknowledge Safety Alert`, `Start Task`, `Mark Complete`, `Mark In Repair`, `Mark Resolved`) with persistent audit timestamps.
-4. **Grounded Shift Q&A (`Ask AI` tab)**:
-   - Voice + text conversational assistant with **"Read Answer Aloud"** TTS toggle and quick-tap starter chips.
-   - Answers strictly from persisted logs in `/app/data/handovers.json`, citing **Department**, **Shift**, **Item Name**, **Status**, and **Required Safety Action**.
-
----
-
-## Architecture
-
-```
-Browser (Next.js 15 App Router + Industrial Dark UI)
-  ├── Web Speech API (en-IN / hi-IN / mr-IN / ta-IN STT + speechSynthesis TTS)
-  ├── /api/handovers           -> Read & Publish persisted shift logs
-  ├── /api/handovers/structure -> Dual-mode AI extraction (Live LLM OR Local NLP)
-  ├── /api/handovers/[id]      -> Accountability sign-offs & audit timestamps
-  └── /api/chat                -> Grounded retrieval Q&A with log citations
-                                        │
-                                        ▼
-                           /app/data/handovers.json
-                     (Auto-seeded on first boot via instrumentation)
-```
+1. **Live Multi-Provider AI Engine + Zero-Key Local Fallback (`src/lib/ai-engine.ts`)**:
+   - Supports **Groq** (`openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, `whisper-large-v3-turbo`, `canopylabs/orpheus-v1-english` with automatic live `/openai/v1/models` discovery), **Google Gemini** (`gemini-4-hydrogen`), **OpenAI** (`gpt-4o-mini`), **Local Ollama**, and the built-in **Local Smart Parser** (`src/lib/local-nlp.ts`).
+2. **Voice-First Outgoing Handover & Multilingual Neural TTS (`POST /api/tts`)**:
+   - Live browser Web Speech API (`en-IN`, `hi-IN`, `mr-IN`, `ta-IN`) paired with server-side 16kHz WAV STT and native server-side neural TTS audio playback across all 5 languages.
+3. **Real-Time Multi-Screen Sync (`GET /api/events` SSE) & Authenticated Audit Trails**:
+   - All workspace routes verify signed `Authorization: Bearer <token>` / `bolke_session` sessions, stamp audit events per logged-in supervisor, and push live updates across connected tabs and devices via Server-Sent Events.
+4. **Dual Persistence (`PostgreSQL` or Local Disk `/app/data`)**:
+   - Uses PostgreSQL (`DATABASE_URL`) automatically in cloud deployments (including uploaded `.wav` voice notes) and falls back cleanly to `/app/data` JSON files for zero-config Docker Compose.
 
 ---
 
 ## Quickstart (Zero-Key Docker)
-
-Start the production app with zero `.env` configuration:
 
 ```bash
 docker compose up --build
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
-- On first startup, `/app/data/handovers.json` (volume-mounted to `./data:/app/data`) is auto-created with 3 pre-seeded shift handovers (Factory Plant A, Hospital Ward ICU-B, Warehouse Logistics Hub).
-- The header displays `Engine: Local Smart Parser (No-Key Mode)` when no API key is configured.
+- On first startup, `/app/data/handovers.json` is auto-created with 3 pre-seeded shift handovers (Factory Plant A, Hospital Ward ICU-B, Warehouse Logistics Hub).
 
-### Optional: Enable Live LLM Mode
+---
 
-Copy `.env.example` to `.env` and add either key:
+## Split Deployment: Vercel (Frontend) + Render (Backend)
 
-```bash
-cp .env.example .env
-# Edit .env to set GEMINI_API_KEY or OPENAI_API_KEY
-docker compose up --build
-```
+### 1. Deploy Backend on Render (`render.yaml`)
+Create a new **Web Service** on Render pointing to this repository (it detects `render.yaml` / `Dockerfile` automatically). Set environment variables on Render:
+- `AUTH_SECRET`: random 32+ char string (auto-generated via `render.yaml`)
+- `GROQ_API_KEY` (and optional `WISPR_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`)
+- `CORS_ALLOWED_ORIGINS`: your Vercel URL (e.g. `https://bolke-handover.vercel.app`)
+- `DATABASE_URL` *(recommended for Render Free Tier)*: Postgres connection string (e.g. free Neon / Supabase / Render Postgres) so users, logs, and audio recordings persist across restarts.
+
+Verify backend health at `https://<your-render-service>.onrender.com/api/health`.
+
+### 2. Deploy Frontend on Vercel (`vercel.json`)
+Import the same repository in Vercel (`vercel.json` is pre-configured) and set:
+- `NEXT_PUBLIC_API_BASE_URL`: `https://<your-render-service>.onrender.com` (no trailing slash)
+
+Frontend browser requests automatically attach `Authorization: Bearer <token>` and hit Render directly with CORS enabled.
 
 ---
 
@@ -93,6 +76,3 @@ npm run typecheck
 npm run build
 npm start
 ```
-
----
-

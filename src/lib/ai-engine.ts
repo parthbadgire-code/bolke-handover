@@ -5,8 +5,11 @@ import {
   structureTranscriptLocal,
 } from "@/lib/local-nlp";
 import {
+  DEFAULT_GROQ_MODEL,
+  RETIRED_GROQ_MODELS,
   getEffectiveSettings,
   isValidSecret,
+  normalizeGroqModel,
   probeOllamaModels,
 } from "@/lib/settings-storage";
 import {
@@ -27,9 +30,93 @@ import {
   TranslatedHandoverView,
 } from "@/types/handover";
 
+export const PREFERRED_GROQ_CHAT_MODELS = [
+  "openai/gpt-oss-120b",
+  "qwen/qwen3.8-27b",
+  "openai/gpt-oss-20b",
+];
+
+const NON_CHAT_GROQ_PATTERN =
+  /whisper|orpheus|guard|safeguard|embed|tts|prompt-guard/i;
+
+const groqCacheGlobal = globalThis as unknown as {
+  __bolkeGroqModelsCache?: {
+    apiKeyHash: string;
+    ids: string[];
+    expiresAt: number;
+  };
+};
+
+async function fetchActiveGroqModelIds(apiKey: string): Promise<string[]> {
+  const keyTag = `${apiKey.slice(0, 6)}:${apiKey.slice(-4)}`;
+  const cached = groqCacheGlobal.__bolkeGroqModelsCache;
+  if (cached && cached.apiKeyHash === keyTag && Date.now() < cached.expiresAt) {
+    return cached.ids;
+  }
+
+  try {
+    const res = await fetch("https://api.groq.com/openai/v1/models", {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as {
+      data?: Array<{ id?: string; active?: boolean }>;
+    };
+    const ids = (data.data || [])
+      .filter((m) => m.id && m.active !== false)
+      .map((m) => m.id as string);
+    if (ids.length > 0) {
+      groqCacheGlobal.__bolkeGroqModelsCache = {
+        apiKeyHash: keyTag,
+        ids,
+        expiresAt: Date.now() + 10 * 60 * 1000,
+      };
+    }
+    return ids;
+  } catch {
+    return [];
+  }
+}
+
+export async function resolveGroqChatCandidates(
+  apiKey: string,
+  configuredModel?: string
+): Promise<string[]> {
+  const normalized = normalizeGroqModel(configuredModel);
+  const activeIds = await fetchActiveGroqModelIds(apiKey);
+  const activeChatIds = activeIds.filter(
+    (id) => !NON_CHAT_GROQ_PATTERN.test(id)
+  );
+
+  if (activeChatIds.length === 0) {
+    const fallback = [normalized, ...PREFERRED_GROQ_CHAT_MODELS].filter(
+      (id) => !RETIRED_GROQ_MODELS.has(id)
+    );
+    return Array.from(new Set(fallback.length ? fallback : PREFERRED_GROQ_CHAT_MODELS));
+  }
+
+  const ordered: string[] = [];
+  if (activeChatIds.includes(normalized)) {
+    ordered.push(normalized);
+  }
+  for (const preferred of PREFERRED_GROQ_CHAT_MODELS) {
+    if (activeChatIds.includes(preferred) && !ordered.includes(preferred)) {
+      ordered.push(preferred);
+    }
+  }
+  for (const id of activeChatIds) {
+    if (!ordered.includes(id)) {
+      ordered.push(id);
+    }
+  }
+  return ordered.length > 0 ? ordered : [DEFAULT_GROQ_MODEL];
+}
+
 interface ResolvedProvider {
   provider: "gemini" | "openai" | "groq" | "ollama" | "local-nlp";
   modelName?: string;
+  groqCandidates?: string[];
   settings: RuntimeSettings;
 }
 
@@ -54,7 +141,16 @@ async function resolveActiveProvider(
     return { provider: "openai", modelName: settings.openaiModel, settings };
   }
   if (choice === "groq" && hasGroq) {
-    return { provider: "groq", modelName: settings.groqModel, settings };
+    const groqCandidates = await resolveGroqChatCandidates(
+      settings.groqApiKey,
+      settings.groqModel
+    );
+    return {
+      provider: "groq",
+      modelName: groqCandidates[0],
+      groqCandidates,
+      settings,
+    };
   }
   if (choice === "ollama") {
     const models = await probeOllamaModels(settings.ollamaBaseUrl);
@@ -70,7 +166,16 @@ async function resolveActiveProvider(
     return { provider: "gemini", modelName: settings.geminiModel, settings };
   }
   if (hasGroq) {
-    return { provider: "groq", modelName: settings.groqModel, settings };
+    const groqCandidates = await resolveGroqChatCandidates(
+      settings.groqApiKey,
+      settings.groqModel
+    );
+    return {
+      provider: "groq",
+      modelName: groqCandidates[0],
+      groqCandidates,
+      settings,
+    };
   }
   if (hasOpenAI) {
     return { provider: "openai", modelName: settings.openaiModel, settings };
@@ -131,9 +236,9 @@ export async function getEngineStatus(): Promise<EngineStatus> {
 }
 
 function extractJsonObject(raw: string): Record<string, unknown> {
-  const trimmed = raw.trim();
-  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidate = fenced ? fenced[1].trim() : trimmed;
+  const withoutThinking = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const fenced = withoutThinking.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : withoutThinking;
   try {
     return JSON.parse(candidate) as Record<string, unknown>;
   } catch {
@@ -180,36 +285,80 @@ async function callOpenAICompatibleText(
   endpoint: string,
   apiKey: string,
   model: string,
-  prompt: string
+  prompt: string,
+  useJsonResponseFormat = true
 ): Promise<string> {
+  const payload: Record<string, unknown> = {
+    model,
+    messages: [
+      {
+        role: "system",
+        content:
+          "You are Bolke Handover AI for Indian frontline industrial, hospital, warehouse, and hotel operations. Respond strictly in valid JSON with no extra prose.",
+      },
+      { role: "user", content: prompt },
+    ],
+    temperature: 0.1,
+  };
+  if (useJsonResponseFormat) {
+    payload.response_format = { type: "json_object" };
+  }
+
   const res = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${apiKey}`,
     },
-    body: JSON.stringify({
-      model,
-      response_format: { type: "json_object" },
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are Bolke Handover AI for Indian frontline industrial, hospital, warehouse, and hotel operations. Respond strictly in valid JSON.",
-        },
-        { role: "user", content: prompt },
-      ],
-      temperature: 0.1,
-    }),
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(30000),
   });
   if (!res.ok) {
     const errText = await res.text().catch(() => "");
-    throw new Error(`API error (${res.status}): ${errText.slice(0, 180)}`);
+    throw new Error(`API error (${res.status}): ${errText.slice(0, 220)}`);
   }
   const data = (await res.json()) as {
     choices?: Array<{ message?: { content?: string } }>;
   };
   return data.choices?.[0]?.message?.content?.trim() || "";
+}
+
+async function callGroqJsonWithFallback(
+  apiKey: string,
+  candidates: string[],
+  prompt: string
+): Promise<{ parsed: Record<string, unknown>; modelUsed: string }> {
+  const list = candidates.length > 0 ? candidates : PREFERRED_GROQ_CHAT_MODELS;
+  let lastError: Error | null = null;
+
+  for (const model of list.slice(0, 4)) {
+    for (const withJsonFormat of [true, false]) {
+      try {
+        const content = await callOpenAICompatibleText(
+          "https://api.groq.com/openai/v1/chat/completions",
+          apiKey,
+          model,
+          prompt,
+          withJsonFormat
+        );
+        const parsed = extractJsonObject(content);
+        return { parsed, modelUsed: model };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        lastError = err instanceof Error ? err : new Error(msg);
+        // Only retry same model without response_format if Groq rejected json_object mode
+        if (
+          withJsonFormat &&
+          /json_validate_failed|response_format|not supported|400/i.test(msg)
+        ) {
+          continue;
+        }
+        break;
+      }
+    }
+  }
+
+  throw lastError || new Error("All active Groq models failed");
 }
 
 async function callOllamaText(
@@ -244,39 +393,51 @@ async function callOllamaText(
   return data.message?.content?.trim() || "";
 }
 
-async function invokeProviderJson(
+async function invokeProviderJsonObject(
   resolved: ResolvedProvider,
   prompt: string
-): Promise<string> {
+): Promise<{ parsed: Record<string, unknown>; modelUsed?: string }> {
   if (resolved.provider === "gemini") {
-    return callGeminiText(
+    const raw = await callGeminiText(
       prompt,
       resolved.settings.geminiApiKey,
       resolved.modelName || "gemini-4-hydrogen"
     );
+    return {
+      parsed: extractJsonObject(raw),
+      modelUsed: resolved.modelName || "gemini-4-hydrogen",
+    };
   }
   if (resolved.provider === "openai") {
-    return callOpenAICompatibleText(
+    const model = resolved.modelName || "gpt-4o-mini";
+    const raw = await callOpenAICompatibleText(
       "https://api.openai.com/v1/chat/completions",
       resolved.settings.openaiApiKey,
-      resolved.modelName || "gpt-4o-mini",
+      model,
       prompt
     );
+    return { parsed: extractJsonObject(raw), modelUsed: model };
   }
   if (resolved.provider === "groq") {
-    return callOpenAICompatibleText(
-      "https://api.groq.com/openai/v1/chat/completions",
+    const candidates =
+      resolved.groqCandidates ||
+      (await resolveGroqChatCandidates(
+        resolved.settings.groqApiKey,
+        resolved.modelName
+      ));
+    return callGroqJsonWithFallback(
       resolved.settings.groqApiKey,
-      resolved.modelName || "llama-3.3-70b-versatile",
+      candidates,
       prompt
     );
   }
   if (resolved.provider === "ollama" && resolved.modelName) {
-    return callOllamaText(
+    const raw = await callOllamaText(
       resolved.settings.ollamaBaseUrl,
       resolved.modelName,
       prompt
     );
+    return { parsed: extractJsonObject(raw), modelUsed: resolved.modelName };
   }
   throw new Error("No live LLM provider configured");
 }
@@ -322,7 +483,10 @@ function mergeLlmTranslations(
     >;
     for (const pw of pendingWork) {
       pendingMap[pw.id] = {
-        task: rawPending[pw.id]?.task?.trim() || fb.pendingWork[pw.id]?.task || pw.task,
+        task:
+          rawPending[pw.id]?.task?.trim() ||
+          fb.pendingWork[pw.id]?.task ||
+          pw.task,
       };
     }
 
@@ -362,7 +526,8 @@ function mergeLlmTranslations(
 
     result[lang] = {
       summary,
-      completedTasks: completedTasks.length > 0 ? completedTasks : fb.completedTasks,
+      completedTasks:
+        completedTasks.length > 0 ? completedTasks : fb.completedTasks,
       pendingWork: pendingMap,
       equipmentIssues: equipMap,
       safetyWarnings: safetyMap,
@@ -546,11 +711,13 @@ Important:
 - Keep machine IDs, bed numbers, room numbers, batch numbers, and BP/temperature readings exact across all translations.`;
 
   try {
-    const raw = await invokeProviderJson(resolved, prompt);
-    const parsed = extractJsonObject(raw);
+    const { parsed, modelUsed } = await invokeProviderJsonObject(resolved, prompt);
+    const activeEngineStatus = modelUsed
+      ? { ...engineStatus, modelName: modelUsed }
+      : engineStatus;
     return {
       structured: coerceStructuredDraft(parsed, localDraft),
-      engineStatus,
+      engineStatus: activeEngineStatus,
     };
   } catch {
     return { structured: localDraft, engineStatus, fallbackUsed: true };
@@ -628,8 +795,7 @@ Return ONLY valid JSON:
 }`;
 
   try {
-    const raw = await invokeProviderJson(resolved, prompt);
-    const parsed = extractJsonObject(raw);
+    const { parsed, modelUsed } = await invokeProviderJsonObject(resolved, prompt);
     const answer =
       typeof parsed.answer === "string" && parsed.answer.trim()
         ? parsed.answer.trim()
@@ -638,7 +804,11 @@ Return ONLY valid JSON:
       ? (parsed.citations as ChatCitation[])
       : localRes.citations;
 
-    return { answer, citations, engineStatus };
+    const activeEngineStatus = modelUsed
+      ? { ...engineStatus, modelName: modelUsed }
+      : engineStatus;
+
+    return { answer, citations, engineStatus: activeEngineStatus };
   } catch {
     return { ...localRes, engineStatus };
   }
@@ -661,7 +831,8 @@ export async function testProviderConnection(
         ok: false,
         provider: "wispr",
         latencyMs: 0,
-        message: "Wispr Flow API key is not set yet. Save your fl-... key first or use Wispr Flow Desktop (Fn) mode.",
+        message:
+          "Wispr Flow API key is not set yet. Save your fl-... key first or use Wispr Flow Desktop (Fn) mode.",
       };
     }
     try {
@@ -711,17 +882,17 @@ export async function testProviderConnection(
   }
 
   try {
-    const raw = await invokeProviderJson(
+    const { parsed, modelUsed } = await invokeProviderJsonObject(
       resolved,
       'Return JSON exactly: {"status":"ok","engine":"ready"}'
     );
-    const parsed = extractJsonObject(raw);
+    const activeModel = modelUsed || resolved.modelName;
     return {
       ok: Boolean(parsed),
       provider: resolved.provider,
-      model: resolved.modelName,
+      model: activeModel,
       latencyMs: Date.now() - start,
-      message: `Connected cleanly to ${resolved.provider.toUpperCase()} (${resolved.modelName}) in ${Date.now() - start}ms.`,
+      message: `Connected cleanly to ${resolved.provider.toUpperCase()} (${activeModel}) in ${Date.now() - start}ms.`,
     };
   } catch (err) {
     return {

@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { testProviderConnection } from "@/lib/ai-engine";
+import { getRequestUser, unauthorizedResponse } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
+  const user = await getRequestUser(req);
+  if (!user) return unauthorizedResponse();
+
   try {
     const body = await req.json().catch(() => ({}));
     const provider =
