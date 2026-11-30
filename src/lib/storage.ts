@@ -4,10 +4,12 @@ import { audioDelete, isPostgresEnabled, kvGet, kvSet } from "@/lib/db";
 import { ensureEnvLoaded, resolveAppRoot } from "@/lib/env-loader";
 import { getInitialSeedHandovers } from "@/lib/seed-data";
 import {
+  AppLanguage,
   HandoverRecord,
   MaintenanceStatus,
   PendingPriority,
 } from "@/types/handover";
+import { translateTextLocal } from "@/lib/local-nlp";
 
 export function getHandoversFilePath(): string {
   ensureEnvLoaded();
@@ -230,6 +232,26 @@ export async function updateHandoverItem(
         auditNote: `Added by ${actor} at ${hhmm}`,
         updatedAt: iso,
       });
+      if (record.translations) {
+        const langs: AppLanguage[] = ["en", "hinglish", "hi", "mr", "ta"];
+        for (const l of langs) {
+          if (!record.translations[l]) {
+            record.translations[l] = {
+              summary: record.summary,
+              completedTasks: [...record.completedTasks],
+              pendingWork: {},
+              equipmentIssues: {},
+              safetyWarnings: {},
+            };
+          }
+          if (!record.translations[l].pendingWork) {
+            record.translations[l].pendingWork = {};
+          }
+          record.translations[l].pendingWork[taskId] = {
+            task: translateTextLocal(cleanTask, l),
+          };
+        }
+      }
       record.auditEvents.unshift({
         id: `ae-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         action: "ADD_TASK",
