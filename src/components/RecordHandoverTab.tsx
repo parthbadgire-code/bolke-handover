@@ -40,6 +40,7 @@ import {
   SAMPLE_TRANSCRIPTS,
   getSpeechLocale,
 } from "@/lib/presets-and-i18n";
+import { apiFetch } from "@/lib/api-client";
 import { convertAudioBlobToWav16k } from "@/lib/audio-wav";
 import { buildWisprDictionaryContext } from "@/lib/wispr-dictionary";
 
@@ -242,7 +243,7 @@ export function RecordHandoverTab({
           fd.append("beforeText", currentBeforeText);
         }
 
-        const res = await fetch("/api/transcribe", {
+        const res = await apiFetch("/api/transcribe", {
           method: "POST",
           body: fd,
         });
@@ -323,7 +324,7 @@ export function RecordHandoverTab({
     }
 
     if (hasWisprKey) {
-      fetch("/api/transcribe/warmup", { method: "POST" }).catch(
+      apiFetch("/api/transcribe/warmup", { method: "POST" }).catch(
         () => undefined
       );
     }
@@ -502,7 +503,7 @@ export function RecordHandoverTab({
     setIsStructuring(true);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/handovers/structure", {
+      const res = await apiFetch("/api/handovers/structure", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -540,14 +541,14 @@ export function RecordHandoverTab({
           audioBlob,
           audioBlob.type.includes("wav") ? "handover.wav" : "handover.webm"
         );
-        const upRes = await fetch("/api/audio", { method: "POST", body: fd });
+        const upRes = await apiFetch("/api/audio", { method: "POST", body: fd });
         if (upRes.ok) {
           const upData = await upRes.json();
           persistedAudioUrl = upData.audioUrl;
         }
       }
 
-      const res = await fetch("/api/handovers", {
+      const res = await apiFetch("/api/handovers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

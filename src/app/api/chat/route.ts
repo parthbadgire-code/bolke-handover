@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { answerShiftQuestion } from "@/lib/ai-engine";
+import { getRequestUser, unauthorizedResponse } from "@/lib/auth";
 import { readHandovers } from "@/lib/storage";
 import { AppLanguage } from "@/types/handover";
 
 export async function POST(req: NextRequest) {
+  const user = await getRequestUser(req);
+  if (!user) return unauthorizedResponse();
+
   try {
     const body = await req.json();
     const { question, department, language } = body as {

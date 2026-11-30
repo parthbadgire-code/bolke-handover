@@ -1,11 +1,20 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
+import { getRequestUser, unauthorizedResponse } from "@/lib/auth";
+import { audioSave, isPostgresEnabled } from "@/lib/db";
 import { getDataDir } from "@/lib/settings-storage";
 
 function getSafeExtension(mimeType: string, originalName: string): string {
-  const extFromName = path.extname(originalName).toLowerCase().replace(/[^a-z0-9.]/g, "");
-  if ([".wav", ".mp3", ".m4a", ".ogg", ".webm", ".mp4", ".aac"].includes(extFromName)) {
+  const extFromName = path
+    .extname(originalName)
+    .toLowerCase()
+    .replace(/[^a-z0-9.]/g, "");
+  if (
+    [".wav", ".mp3", ".m4a", ".ogg", ".webm", ".mp4", ".aac"].includes(
+      extFromName
+    )
+  ) {
     return extFromName;
   }
   if (mimeType.includes("wav")) return ".wav";
@@ -15,7 +24,20 @@ function getSafeExtension(mimeType: string, originalName: string): string {
   return ".webm";
 }
 
+const MIME_BY_EXT: Record<string, string> = {
+  ".wav": "audio/wav",
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".mp4": "audio/mp4",
+  ".ogg": "audio/ogg",
+  ".webm": "audio/webm",
+  ".aac": "audio/aac",
+};
+
 export async function POST(req: NextRequest) {
+  const user = await getRequestUser(req);
+  if (!user) return unauthorizedResponse();
+
   try {
     const formData = await req.formData();
     const file = formData.get("audio");
@@ -34,15 +56,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const audioDir = path.join(getDataDir(), "audio");
-    await fs.mkdir(audioDir, { recursive: true });
-
     const ext = getSafeExtension(file.type || "", file.name || "");
     const filename = `voice-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}${ext}`;
-    const targetPath = path.join(audioDir, filename);
-
     const bytes = new Uint8Array(await file.arrayBuffer());
-    await fs.writeFile(targetPath, bytes);
+    const contentType = MIME_BY_EXT[ext] || file.type || "audio/wav";
+
+    if (isPostgresEnabled()) {
+      await audioSave(filename, contentType, bytes);
+    } else {
+      const audioDir = path.join(getDataDir(), "audio");
+      await fs.mkdir(audioDir, { recursive: true });
+      const targetPath = path.join(audioDir, filename);
+      await fs.writeFile(targetPath, bytes);
+    }
 
     return NextResponse.json(
       {

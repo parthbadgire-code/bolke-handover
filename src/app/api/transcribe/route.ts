@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
+import { getRequestUser, unauthorizedResponse } from "@/lib/auth";
 import { getEffectiveSettings, isValidSecret } from "@/lib/settings-storage";
 import { readHandovers } from "@/lib/storage";
 import {
@@ -8,14 +9,21 @@ import {
 } from "@/lib/wispr-dictionary";
 import { AppLanguage, FacilityDepartment } from "@/types/handover";
 
+const GROQ_WHISPER_MODELS = ["whisper-large-v3-turbo", "whisper-large-v3"];
+
 export async function POST(req: NextRequest) {
+  const user = await getRequestUser(req);
+  if (!user) return unauthorizedResponse();
+
   try {
     const formData = await req.formData();
     const file = formData.get("audio");
-    const language = (String(formData.get("language") || "hinglish") as AppLanguage);
-    const department = (String(
+    const language = String(
+      formData.get("language") || "hinglish"
+    ) as AppLanguage;
+    const department = String(
       formData.get("department") || "Factory Floor (Plant A)"
-    ) as FacilityDepartment);
+    ) as FacilityDepartment;
     const beforeText = String(formData.get("beforeText") || "").trim();
 
     if (!(file instanceof File) || file.size === 0) {
@@ -180,41 +188,48 @@ export async function POST(req: NextRequest) {
                 });
               }
             } catch (err) {
-              lastError = err instanceof Error ? err.message : "Gemini STT error";
+              lastError =
+                err instanceof Error ? err.message : "Gemini STT error";
             }
           }
         }
 
         if (provider === "groq") {
-          const groqForm = new FormData();
-          groqForm.append("file", file, file.name || "recording.wav");
-          groqForm.append("model", "whisper-large-v3-turbo");
-          if (language === "en") groqForm.append("language", "en");
-          if (language === "hi") groqForm.append("language", "hi");
-          if (language === "mr") groqForm.append("language", "mr");
-          if (language === "ta") groqForm.append("language", "ta");
+          const audioBytes = await file.arrayBuffer();
+          for (const whisperModel of GROQ_WHISPER_MODELS) {
+            const audioBlob = new Blob([audioBytes], {
+              type: file.type || "audio/wav",
+            });
+            const groqForm = new FormData();
+            groqForm.append("file", audioBlob, file.name || "recording.wav");
+            groqForm.append("model", whisperModel);
+            if (language === "en") groqForm.append("language", "en");
+            if (language === "hi") groqForm.append("language", "hi");
+            if (language === "mr") groqForm.append("language", "mr");
+            if (language === "ta") groqForm.append("language", "ta");
 
-          const res = await fetch(
-            "https://api.groq.com/openai/v1/audio/transcriptions",
-            {
-              method: "POST",
-              headers: {
-                Authorization: `Bearer ${settings.groqApiKey}`,
-              },
-              body: groqForm,
-            }
-          );
-          if (res.ok) {
-            const data = (await res.json()) as { text?: string };
-            if (data.text?.trim()) {
+            const res = await fetch(
+              "https://api.groq.com/openai/v1/audio/transcriptions",
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${settings.groqApiKey}`,
+                },
+                body: groqForm,
+                signal: AbortSignal.timeout(25000),
+              }
+            );
+            if (res.ok) {
+              const data = (await res.json()) as { text?: string };
               return NextResponse.json({
-                transcript: data.text.trim(),
+                transcript: (data.text || "").trim(),
                 appendMode: Boolean(beforeText),
-                providerUsed: "Groq (whisper-large-v3-turbo)",
+                providerUsed: `Groq (${whisperModel})`,
               });
+            } else {
+              const errBody = await res.text().catch(() => "");
+              lastError = `Groq STT (${whisperModel}) HTTP ${res.status}: ${errBody.slice(0, 120)}`;
             }
-          } else {
-            lastError = `Groq STT HTTP ${res.status}`;
           }
         }
 
@@ -231,6 +246,7 @@ export async function POST(req: NextRequest) {
                 Authorization: `Bearer ${settings.openaiApiKey}`,
               },
               body: oaForm,
+              signal: AbortSignal.timeout(25000),
             }
           );
           if (res.ok) {

@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Chrome, Eye, EyeOff, Github, Mic } from "lucide-react";
+import { apiFetch, apiUrl, setStoredAuthToken } from "@/lib/api-client";
 import { DEPARTMENTS } from "@/lib/presets-and-i18n";
 
 export interface AuthUser {
@@ -62,6 +63,28 @@ export default function BolkeAuthScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [oauthProviders, setOauthProviders] = useState<{
+    google: boolean;
+    github: boolean;
+  }>({ google: false, github: false });
+
+  useEffect(() => {
+    let active = true;
+    apiFetch("/api/auth/providers", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && data) {
+          setOauthProviders({
+            google: Boolean(data.google),
+            github: Boolean(data.github),
+          });
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,7 +112,7 @@ export default function BolkeAuthScreen({
           ? { firstName, lastName, role, department, email, password }
           : { email, password };
 
-      const res = await fetch(endpoint, {
+      const res = await apiFetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -97,6 +120,9 @@ export default function BolkeAuthScreen({
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || "Authentication failed");
+      }
+      if (data.token) {
+        setStoredAuthToken(data.token);
       }
       if (data.user && onAuthenticated) {
         onAuthenticated(data.user);
@@ -110,36 +136,13 @@ export default function BolkeAuthScreen({
     }
   };
 
-  const handleSocialAuth = async (provider: "google" | "github") => {
+  const handleSocialAuth = (provider: "google" | "github") => {
     setErrorMsg(null);
-    setSubmitting(true);
-    try {
-      const res = await fetch("/api/auth/oauth", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider,
-          email: email.trim() || undefined,
-          name:
-            firstName.trim() || lastName.trim()
-              ? `${firstName.trim()} ${lastName.trim()}`.trim()
-              : undefined,
-          role,
-          department,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Social sign-in failed");
-      }
-      if (data.user && onAuthenticated) {
-        onAuthenticated(data.user);
-      }
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Social login failed");
-    } finally {
-      setSubmitting(false);
-    }
+    const redirectOrigin =
+      typeof window !== "undefined" ? window.location.origin : "";
+    window.location.href = apiUrl(
+      `/api/auth/oauth?provider=${provider}&redirect_origin=${encodeURIComponent(redirectOrigin)}`
+    );
   };
 
   const stepOneActive =
@@ -253,29 +256,37 @@ export default function BolkeAuthScreen({
             </p>
           </div>
 
-          {/* Social Buttons */}
-          <div className="grid grid-cols-2 gap-4">
-            <SocialButton
-              icon={<Chrome className="h-4 w-4" />}
-              label="Google"
-              disabled={submitting}
-              onClick={() => handleSocialAuth("google")}
-            />
-            <SocialButton
-              icon={<Github className="h-4 w-4" />}
-              label="Github"
-              disabled={submitting}
-              onClick={() => handleSocialAuth("github")}
-            />
-          </div>
+          {/* Social Buttons (Only shown when real OAuth client credentials are configured) */}
+          {(oauthProviders.google || oauthProviders.github) && (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                {oauthProviders.google && (
+                  <SocialButton
+                    icon={<Chrome className="h-4 w-4" />}
+                    label="Google"
+                    disabled={submitting}
+                    onClick={() => handleSocialAuth("google")}
+                  />
+                )}
+                {oauthProviders.github && (
+                  <SocialButton
+                    icon={<Github className="h-4 w-4" />}
+                    label="Github"
+                    disabled={submitting}
+                    onClick={() => handleSocialAuth("github")}
+                  />
+                )}
+              </div>
 
-          {/* Divider */}
-          <div className="relative flex items-center justify-center">
-            <div className="w-full border-t border-white/10" />
-            <span className="absolute bg-black px-4 text-xs font-medium text-white/40 uppercase tracking-widest">
-              Or
-            </span>
-          </div>
+              {/* Divider */}
+              <div className="relative flex items-center justify-center">
+                <div className="w-full border-t border-white/10" />
+                <span className="absolute bg-black px-4 text-xs font-medium text-white/40 uppercase tracking-widest">
+                  Or
+                </span>
+              </div>
+            </>
+          )}
 
           {/* Form */}
           <form onSubmit={handleSubmit} className="space-y-3.5">

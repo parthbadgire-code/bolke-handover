@@ -23,13 +23,14 @@ import {
   MaintenanceStatus,
   PendingPriority,
 } from "@/types/handover";
+import { resolveMediaUrl } from "@/lib/api-client";
 import {
   DEPARTMENTS,
   SHIFTS,
   UI_LABELS,
   buildSpeechBriefingText,
-  getSpeechLocale,
 } from "@/lib/presets-and-i18n";
+import { playMultilingualSpeech, stopAllSpeech } from "@/lib/tts-client";
 
 interface ShiftDashboardTabProps {
   handovers: HandoverRecord[];
@@ -98,35 +99,27 @@ export function ShiftDashboardTab({
 
   useEffect(() => {
     return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopAllSpeech();
     };
   }, []);
 
   const stopSpeech = () => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    stopAllSpeech();
     setSpeakingId(null);
   };
 
   const speakText = (id: string, text: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      return;
-    }
     if (speakingId === id) {
       stopSpeech();
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = getSpeechLocale(language);
-    utterance.rate = 0.96;
-    utterance.onend = () => setSpeakingId(null);
-    utterance.onerror = () => setSpeakingId(null);
     setSpeakingId(id);
-    window.speechSynthesis.speak(utterance);
+    void playMultilingualSpeech({
+      text,
+      language,
+      onEnd: () => setSpeakingId(null),
+      onError: () => setSpeakingId(null),
+    });
   };
 
   const criticalBanners = useMemo(() => {
@@ -591,7 +584,11 @@ export function ShiftDashboardTab({
                       Original Outgoing Voice Note{" "}
                       {h.audioDurationSec ? `(${h.audioDurationSec}s)` : ""}
                     </div>
-                    <audio controls src={h.audioUrl} className="h-10 w-full" />
+                    <audio
+                      controls
+                      src={resolveMediaUrl(h.audioUrl)}
+                      className="h-10 w-full"
+                    />
                   </div>
                 )}
 

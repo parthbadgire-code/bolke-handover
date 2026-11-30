@@ -22,6 +22,7 @@ import {
   EngineStatus,
   PublicSettingsSummary,
 } from "@/types/handover";
+import { apiFetch } from "@/lib/api-client";
 import { getSpeechLocale } from "@/lib/presets-and-i18n";
 
 interface SettingsModalProps {
@@ -64,7 +65,7 @@ export function SettingsModal({
   const [openaiApiKey, setOpenaiApiKey] = useState("");
   const [openaiModel, setOpenaiModel] = useState("gpt-4o-mini");
   const [groqApiKey, setGroqApiKey] = useState("");
-  const [groqModel, setGroqModel] = useState("llama-3.3-70b-versatile");
+  const [groqModel, setGroqModel] = useState("openai/gpt-oss-120b");
   const [ollamaBaseUrl, setOllamaBaseUrl] = useState("http://127.0.0.1:11434");
   const [ollamaModel, setOllamaModel] = useState("");
   const [ollamaModels, setOllamaModels] = useState<string[]>([]);
@@ -82,7 +83,7 @@ export function SettingsModal({
     setLoading(true);
     setTestResult(null);
     setSaveNotice(null);
-    fetch("/api/settings", { cache: "no-store" })
+    apiFetch("/api/settings", { cache: "no-store" })
       .then((r) => r.json())
       .then((data) => {
         if (data.settings) {
@@ -92,7 +93,7 @@ export function SettingsModal({
           setOperatorName(s.operatorName || "Shift Supervisor");
           setGeminiModel(s.geminiModel || "gemini-4-hydrogen");
           setOpenaiModel(s.openaiModel || "gpt-4o-mini");
-          setGroqModel(s.groqModel || "llama-3.3-70b-versatile");
+          setGroqModel(s.groqModel || "openai/gpt-oss-120b");
           setOllamaBaseUrl(s.ollamaBaseUrl || "http://127.0.0.1:11434");
           setOllamaModel(s.ollamaModel || "");
           setCustomDepartments(s.customDepartments || []);
@@ -119,7 +120,7 @@ export function SettingsModal({
     setSaveNotice(null);
     setTestResult(null);
     try {
-      const res = await fetch("/api/settings", {
+      const res = await apiFetch("/api/settings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -159,7 +160,7 @@ export function SettingsModal({
     setTestResult(null);
     try {
       await saveConfig();
-      const res = await fetch("/api/settings/test", {
+      const res = await apiFetch("/api/settings/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ provider: preferredProvider }),
@@ -204,7 +205,7 @@ export function SettingsModal({
                 Live AI Provider, Voice &amp; Workspace Settings
               </h2>
               <p className="text-xs text-[#8C8C8C]">
-                Connect Gemini, Groq (Whisper STT + Llama 3.3), OpenAI, or Local Ollama
+                Connect Gemini, Groq (GPT-OSS / Qwen + Whisper STT), OpenAI, or Local Ollama
               </p>
             </div>
           </div>
@@ -289,7 +290,7 @@ export function SettingsModal({
                 >
                   <option value="auto">Auto-Detect (Key / Ollama / Local)</option>
                   <option value="gemini">Google Gemini (LLM + Audio STT)</option>
-                  <option value="groq">Groq (Llama 3.3 + Whisper STT)</option>
+                  <option value="groq">Groq (GPT-OSS 120B / Qwen + Whisper STT)</option>
                   <option value="openai">OpenAI (GPT-4o-mini + Whisper STT)</option>
                   <option value="ollama">Local Ollama (Private On-Device)</option>
                   <option value="local-nlp">Offline Local Smart Parser</option>
@@ -359,7 +360,7 @@ export function SettingsModal({
                       setTestResult(null);
                       try {
                         await saveConfig();
-                        const res = await fetch("/api/settings/test", {
+                        const res = await apiFetch("/api/settings/test", {
                           method: "POST",
                           headers: { "Content-Type": "application/json" },
                           body: JSON.stringify({ provider: "wispr" }),
@@ -433,7 +434,7 @@ export function SettingsModal({
                 <div className="sm:col-span-2">
                   <div className="mb-1 flex items-center justify-between text-xs">
                     <span className="font-semibold text-white/85">
-                      Groq API Key (Whisper STT + Llama)
+                      Groq API Key (Whisper STT + GPT-OSS / Qwen)
                     </span>
                     {summary?.hasGroqKey && (
                       <span className="flex items-center gap-2 text-[#38BDF8]">
@@ -466,10 +467,16 @@ export function SettingsModal({
                   </div>
                   <input
                     type="text"
+                    list="groq-models"
                     value={groqModel}
                     onChange={(e) => setGroqModel(e.target.value)}
                     className="min-h-[42px] w-full rounded-lg border border-white/[0.1] bg-[#1D1D1D] px-3 text-xs text-white outline-none focus:border-sky-400"
                   />
+                  <datalist id="groq-models">
+                    <option value="openai/gpt-oss-120b" />
+                    <option value="qwen/qwen3.8-27b" />
+                    <option value="openai/gpt-oss-20b" />
+                  </datalist>
                 </div>
               </div>
 
@@ -660,8 +667,15 @@ export function SettingsModal({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5">
                   <Database className="h-4 w-4 text-[#8C8C8C]" />
-                  Storage: <code className="text-sky-300">data/handovers.json</code> &amp;{" "}
-                  <code className="text-sky-300">data/audio/</code>
+                  Storage:{" "}
+                  {summary?.storageMode === "postgres" ? (
+                    <code className="text-sky-300">PostgreSQL (DATABASE_URL)</code>
+                  ) : (
+                    <>
+                      <code className="text-sky-300">data/handovers.json</code> &amp;{" "}
+                      <code className="text-sky-300">data/audio/</code>
+                    </>
+                  )}
                 </span>
                 <span>
                   Mic STT:{" "}

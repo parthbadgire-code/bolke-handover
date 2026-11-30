@@ -1,11 +1,31 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { isPostgresEnabled, kvGet, kvSet } from "@/lib/db";
+import { ensureEnvLoaded } from "@/lib/env-loader";
 import { getHandoversFilePath } from "@/lib/storage";
 import {
   AIProviderChoice,
   PublicSettingsSummary,
   RuntimeSettings,
 } from "@/types/handover";
+
+export const DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b";
+
+export const RETIRED_GROQ_MODELS = new Set([
+  "llama-3.3-70b-versatile",
+  "llama-3.1-70b-versatile",
+  "llama-3.1-8b-instant",
+  "mixtral-8x7b-32768",
+  "gemma2-9b-it",
+]);
+
+export function normalizeGroqModel(model?: string): string {
+  const clean = model?.trim() || "";
+  if (!clean || RETIRED_GROQ_MODELS.has(clean)) {
+    return DEFAULT_GROQ_MODEL;
+  }
+  return clean;
+}
 
 const DEFAULT_SETTINGS: RuntimeSettings = {
   preferredProvider: "auto",
@@ -15,7 +35,7 @@ const DEFAULT_SETTINGS: RuntimeSettings = {
   openaiApiKey: "",
   openaiModel: "gpt-4o-mini",
   groqApiKey: "",
-  groqModel: "llama-3.3-70b-versatile",
+  groqModel: DEFAULT_GROQ_MODEL,
   ollamaBaseUrl: "http://127.0.0.1:11434",
   ollamaModel: "",
   operatorName: "Shift Supervisor",
@@ -37,6 +57,7 @@ export function isValidSecret(val: string | undefined): boolean {
   if (!trimmed) return false;
   const lower = trimmed.toLowerCase();
   if (lower.startsWith("your_")) return false;
+  if (lower.startsWith("replace_with")) return false;
   if (trimmed === "your_gemini_api_key_here") return false;
   if (trimmed === "your_openai_api_key_here") return false;
   if (trimmed === "your_wispr_flow_api_key_here") return false;
@@ -51,31 +72,52 @@ function maskSecret(val: string): string {
   return `${t.slice(0, 4)}••••${t.slice(-4)}`;
 }
 
+function hydrateParsedSettings(
+  parsed: Partial<RuntimeSettings>
+): RuntimeSettings {
+  return {
+    ...DEFAULT_SETTINGS,
+    ...parsed,
+    groqModel: normalizeGroqModel(parsed.groqModel),
+    customDepartments: Array.isArray(parsed.customDepartments)
+      ? parsed.customDepartments.filter(
+          (d): d is string => typeof d === "string" && d.trim().length > 0
+        )
+      : [],
+    customDictionary: Array.isArray(parsed.customDictionary)
+      ? parsed.customDictionary.filter(
+          (t): t is string => typeof t === "string" && t.trim().length > 0
+        )
+      : [],
+  };
+}
+
 export async function readRuntimeSettings(): Promise<RuntimeSettings> {
+  ensureEnvLoaded();
+  if (isPostgresEnabled()) {
+    try {
+      const res = await kvGet<Partial<RuntimeSettings>>("settings");
+      if (res.found && res.value) {
+        return hydrateParsedSettings(res.value);
+      }
+    } catch {
+      return { ...DEFAULT_SETTINGS };
+    }
+    return { ...DEFAULT_SETTINGS };
+  }
+
   const filePath = getSettingsFilePath();
   try {
     const raw = await fs.readFile(filePath, "utf-8");
     const parsed = JSON.parse(raw) as Partial<RuntimeSettings>;
-    return {
-      ...DEFAULT_SETTINGS,
-      ...parsed,
-      customDepartments: Array.isArray(parsed.customDepartments)
-        ? parsed.customDepartments.filter(
-            (d): d is string => typeof d === "string" && d.trim().length > 0
-          )
-        : [],
-      customDictionary: Array.isArray(parsed.customDictionary)
-        ? parsed.customDictionary.filter(
-            (t): t is string => typeof t === "string" && t.trim().length > 0
-          )
-        : [],
-    };
+    return hydrateParsedSettings(parsed);
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
 }
 
 export async function getEffectiveSettings(): Promise<RuntimeSettings> {
+  ensureEnvLoaded();
   const stored = await readRuntimeSettings();
   const envWispr = isValidSecret(process.env.WISPR_API_KEY)
     ? process.env.WISPR_API_KEY!.trim()
@@ -93,6 +135,7 @@ export async function getEffectiveSettings(): Promise<RuntimeSettings> {
 
   return {
     ...stored,
+    groqModel: normalizeGroqModel(stored.groqModel),
     wisprApiKey: isValidSecret(stored.wisprApiKey)
       ? stored.wisprApiKey.trim()
       : envWispr,
@@ -126,7 +169,10 @@ export async function writeRuntimeSettings(
       current.preferredProvider,
     geminiModel: updates.geminiModel?.trim() || current.geminiModel,
     openaiModel: updates.openaiModel?.trim() || current.openaiModel,
-    groqModel: updates.groqModel?.trim() || current.groqModel,
+    groqModel:
+      updates.groqModel !== undefined
+        ? normalizeGroqModel(updates.groqModel)
+        : normalizeGroqModel(current.groqModel),
     ollamaBaseUrl: updates.ollamaBaseUrl?.trim() || current.ollamaBaseUrl,
     ollamaModel:
       updates.ollamaModel !== undefined
@@ -196,6 +242,11 @@ export async function writeRuntimeSettings(
     next.groqApiKey = updates.groqApiKey.trim();
   }
 
+  if (isPostgresEnabled()) {
+    await kvSet("settings", next);
+    return next;
+  }
+
   const filePath = getSettingsFilePath();
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   await fs.writeFile(filePath, JSON.stringify(next, null, 2), "utf-8");
@@ -203,6 +254,7 @@ export async function writeRuntimeSettings(
 }
 
 export async function getPublicSettingsSummary(): Promise<PublicSettingsSummary> {
+  ensureEnvLoaded();
   const effective = await getEffectiveSettings();
   return {
     preferredProvider: effective.preferredProvider,
@@ -222,6 +274,7 @@ export async function getPublicSettingsSummary(): Promise<PublicSettingsSummary>
     operatorName: effective.operatorName,
     customDepartments: effective.customDepartments,
     customDictionary: effective.customDictionary,
+    storageMode: isPostgresEnabled() ? "postgres" : "file",
     envKeysDetected: {
       wispr: isValidSecret(process.env.WISPR_API_KEY),
       gemini: isValidSecret(process.env.GEMINI_API_KEY),

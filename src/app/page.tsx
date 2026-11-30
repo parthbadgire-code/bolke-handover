@@ -18,6 +18,13 @@ import { RecordHandoverTab } from "@/components/RecordHandoverTab";
 import { ShiftDashboardTab } from "@/components/ShiftDashboardTab";
 import { SettingsModal } from "@/components/SettingsModal";
 import BolkeAuthScreen, { AuthUser } from "@/components/AuthScreen";
+import {
+  apiFetch,
+  apiUrl,
+  getStoredAuthToken,
+  setStoredAuthToken,
+} from "@/lib/api-client";
+import { stopAllSpeech } from "@/lib/tts-client";
 
 const DEFAULT_ENGINE_STATUS: EngineStatus = {
   mode: "local-parser",
@@ -77,55 +84,95 @@ export default function HomePage() {
     }
   };
 
+  const loadWorkspaceData = useCallback(async () => {
+    const [hoRes, setRes] = await Promise.all([
+      apiFetch("/api/handovers", { cache: "no-store" }),
+      apiFetch("/api/settings", { cache: "no-store" }),
+    ]);
+    if (hoRes.ok) {
+      const data = await hoRes.json();
+      if (Array.isArray(data.handovers)) {
+        setHandovers(data.handovers);
+      }
+      if (data.engineStatus) {
+        setEngineStatus(data.engineStatus);
+      }
+    }
+    if (setRes.ok) {
+      const sData = await setRes.json();
+      if (sData.settings) {
+        const s = sData.settings as PublicSettingsSummary;
+        setCustomDepartments(s.customDepartments || []);
+        setCustomDictionary(s.customDictionary || []);
+      }
+      if (sData.engineStatus) {
+        setEngineStatus(sData.engineStatus);
+      }
+    }
+  }, []);
+
   const loadInitialData = useCallback(async () => {
     try {
-      const [meRes, hoRes, setRes] = await Promise.all([
-        fetch("/api/auth/me", { cache: "no-store" }),
-        fetch("/api/handovers", { cache: "no-store" }),
-        fetch("/api/settings", { cache: "no-store" }),
-      ]);
+      if (typeof window !== "undefined" && window.location.hash) {
+        const hashParams = new URLSearchParams(window.location.hash.slice(1));
+        const hashToken = hashParams.get("auth_token");
+        if (hashToken) {
+          setStoredAuthToken(hashToken);
+          window.history.replaceState(
+            null,
+            "",
+            window.location.pathname + window.location.search
+          );
+        }
+      }
+
+      const meRes = await apiFetch("/api/auth/me", { cache: "no-store" });
       if (meRes.ok) {
         const meData = await meRes.json();
-        setAuthUser(meData.user || null);
-        if (meData.user?.name) {
-          const display = meData.user.role
-            ? `${meData.user.name} (${meData.user.role})`
-            : meData.user.name;
+        const user = (meData.user || null) as AuthUser | null;
+        setAuthUser(user);
+        if (user) {
+          const display = user.role ? `${user.name} (${user.role})` : user.name;
           setOperatorName(display);
-        }
-        if (meData.user?.department) {
-          setDepartment(meData.user.department as FacilityDepartment);
-        }
-      }
-      if (hoRes.ok) {
-        const data = await hoRes.json();
-        if (Array.isArray(data.handovers)) {
-          setHandovers(data.handovers);
-        }
-        if (data.engineStatus) {
-          setEngineStatus(data.engineStatus);
-        }
-      }
-      if (setRes.ok) {
-        const sData = await setRes.json();
-        if (sData.settings) {
-          const s = sData.settings as PublicSettingsSummary;
-          setOperatorName(s.operatorName || "Shift Supervisor");
-          setCustomDepartments(s.customDepartments || []);
-          setCustomDictionary(s.customDictionary || []);
-        }
-        if (sData.engineStatus) {
-          setEngineStatus(sData.engineStatus);
+          if (user.department) {
+            setDepartment(user.department as FacilityDepartment);
+          }
+          await loadWorkspaceData();
         }
       }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadWorkspaceData]);
 
   useEffect(() => {
     loadInitialData();
   }, [loadInitialData]);
+
+  useEffect(() => {
+    if (!authUser) return;
+    const token = getStoredAuthToken();
+    const ssePath = token
+      ? `/api/events?token=${encodeURIComponent(token)}`
+      : "/api/events";
+    const es = new EventSource(apiUrl(ssePath), { withCredentials: true });
+    es.onmessage = () => {
+      apiFetch("/api/handovers", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data && Array.isArray(data.handovers)) {
+            setHandovers(data.handovers);
+          }
+          if (data?.engineStatus) {
+            setEngineStatus(data.engineStatus);
+          }
+        })
+        .catch(() => undefined);
+    };
+    return () => {
+      es.close();
+    };
+  }, [authUser]);
 
   const alertCount = useMemo(() => {
     let count = 0;
@@ -169,7 +216,7 @@ export default function HomePage() {
       text?: string;
     }
   ) => {
-    const res = await fetch(`/api/handovers/${handoverId}`, {
+    const res = await apiFetch(`/api/handovers/${handoverId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -184,7 +231,7 @@ export default function HomePage() {
   };
 
   const handleDeleteHandover = async (handoverId: string) => {
-    const res = await fetch(`/api/handovers/${handoverId}`, {
+    const res = await apiFetch(`/api/handovers/${handoverId}`, {
       method: "DELETE",
     });
     if (!res.ok) return;
@@ -192,7 +239,7 @@ export default function HomePage() {
   };
 
   const handleResetDemoData = async () => {
-    const res = await fetch("/api/handovers/reset", { method: "POST" });
+    const res = await apiFetch("/api/handovers/reset", { method: "POST" });
     if (!res.ok) return;
     const data = await res.json();
     if (Array.isArray(data.handovers)) {
@@ -201,7 +248,7 @@ export default function HomePage() {
   };
 
   const handleClearSampleData = async () => {
-    const res = await fetch("/api/handovers/clear", {
+    const res = await apiFetch("/api/handovers/clear", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ mode: "seed-only" }),
@@ -214,7 +261,11 @@ export default function HomePage() {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    stopAllSpeech();
+    await apiFetch("/api/auth/logout", { method: "POST" }).catch(
+      () => undefined
+    );
+    setStoredAuthToken(null);
     setAuthUser(null);
   };
 
@@ -318,7 +369,7 @@ export default function HomePage() {
             customDictionary={customDictionary}
             onUpdateCustomDictionary={async (nextTerms) => {
               setCustomDictionary(nextTerms);
-              await fetch("/api/settings", {
+              await apiFetch("/api/settings", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ customDictionary: nextTerms }),
@@ -344,7 +395,9 @@ export default function HomePage() {
         language={language}
         onSettingsUpdated={(nextEngine, nextSettings) => {
           setEngineStatus(nextEngine);
-          setOperatorName(nextSettings.operatorName || "Shift Supervisor");
+          if (nextSettings.operatorName && !authUser?.name) {
+            setOperatorName(nextSettings.operatorName);
+          }
           setCustomDepartments(nextSettings.customDepartments || []);
           setCustomDictionary(nextSettings.customDictionary || []);
         }}

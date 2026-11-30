@@ -1,7 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { getRequestUser, unauthorizedResponse } from "@/lib/auth";
 import { getEffectiveSettings, isValidSecret } from "@/lib/settings-storage";
 
-export async function POST() {
+export async function POST(req: NextRequest) {
+  const user = await getRequestUser(req);
+  if (!user) return unauthorizedResponse();
+
   try {
     const settings = await getEffectiveSettings();
     if (!isValidSecret(settings.wisprApiKey)) {

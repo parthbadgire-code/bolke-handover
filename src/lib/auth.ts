@@ -1,6 +1,9 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { NextRequest, NextResponse } from "next/server";
+import { isPostgresEnabled, kvGet, kvSet } from "@/lib/db";
+import { ensureEnvLoaded } from "@/lib/env-loader";
 import { getDataDir } from "@/lib/settings-storage";
 
 export const SESSION_COOKIE_NAME = "bolke_session";
@@ -64,9 +67,21 @@ function getSecretFilePath(): string {
 }
 
 async function getSigningSecret(): Promise<string> {
+  ensureEnvLoaded();
   if (process.env.AUTH_SECRET && process.env.AUTH_SECRET.trim().length >= 16) {
     return process.env.AUTH_SECRET.trim();
   }
+
+  if (isPostgresEnabled()) {
+    const res = await kvGet<string>("auth_secret");
+    if (res.found && typeof res.value === "string" && res.value.trim().length >= 32) {
+      return res.value.trim();
+    }
+    const generated = crypto.randomBytes(32).toString("hex");
+    await kvSet("auth_secret", generated);
+    return generated;
+  }
+
   const secretPath = getSecretFilePath();
   await fs.mkdir(path.dirname(secretPath), { recursive: true });
   try {
@@ -83,6 +98,11 @@ async function getSigningSecret(): Promise<string> {
 }
 
 async function readUsers(): Promise<StoredUser[]> {
+  if (isPostgresEnabled()) {
+    const res = await kvGet<StoredUser[]>("users");
+    return res.found && Array.isArray(res.value) ? res.value : [];
+  }
+
   const filePath = getUsersFilePath();
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   try {
@@ -95,6 +115,11 @@ async function readUsers(): Promise<StoredUser[]> {
 }
 
 async function writeUsers(users: StoredUser[]): Promise<void> {
+  if (isPostgresEnabled()) {
+    await kvSet("users", users);
+    return;
+  }
+
   const filePath = getUsersFilePath();
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   await fs.writeFile(filePath, JSON.stringify(users, null, 2), "utf-8");
@@ -110,6 +135,10 @@ function toPublicUser(u: StoredUser): PublicAuthUser {
     role: u.role,
     department: u.department,
   };
+}
+
+export function formatActorDisplay(user: PublicAuthUser): string {
+  return user.role ? `${user.name} (${user.role})` : user.name;
 }
 
 function hashPassword(password: string, salt: string): string {
@@ -207,15 +236,16 @@ export async function authenticateUser(params: {
 
 export async function upsertOAuthUser(params: {
   provider: "google" | "github";
-  email?: string;
+  email: string;
   name?: string;
   role?: string;
   department?: string;
 }): Promise<PublicAuthUser> {
   const fallbackLabel = params.provider === "google" ? "Google" : "GitHub";
-  const email = (
-    params.email?.trim() || `${params.provider}.operator@bolke.local`
-  ).toLowerCase();
+  const email = params.email.trim().toLowerCase();
+  if (!email) {
+    throw new Error("OAuth provider did not return an email address.");
+  }
   const fullName = params.name?.trim() || `${fallbackLabel} Shift Lead`;
   const [firstName, ...rest] = fullName.split(/\s+/);
   const lastName = rest.join(" ") || "Lead";
@@ -312,6 +342,81 @@ export async function verifySessionToken(
       email: payload.email,
       role: payload.role,
       department: payload.department,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getRequestUser(
+  req: NextRequest
+): Promise<PublicAuthUser | null> {
+  const authHeader = req.headers.get("authorization");
+  let token: string | undefined;
+  if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
+    token = authHeader.slice(7).trim();
+  }
+  if (!token) {
+    token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  }
+  if (!token) {
+    token = req.nextUrl.searchParams.get("token") || undefined;
+  }
+  return verifySessionToken(token);
+}
+
+export function unauthorizedResponse(): NextResponse {
+  return NextResponse.json(
+    { error: "Authentication required. Please sign in to Shift Desk." },
+    { status: 401 }
+  );
+}
+
+export async function createOAuthState(payload: {
+  provider: "google" | "github";
+  redirectOrigin: string;
+}): Promise<string> {
+  const secret = await getSigningSecret();
+  const data = {
+    ...payload,
+    nonce: crypto.randomBytes(8).toString("hex"),
+    exp: Date.now() + 10 * 60 * 1000,
+  };
+  const encoded = Buffer.from(JSON.stringify(data), "utf-8").toString(
+    "base64url"
+  );
+  const sig = crypto
+    .createHmac("sha256", secret)
+    .update(encoded)
+    .digest("base64url");
+  return `${encoded}.${sig}`;
+}
+
+export async function verifyOAuthState(
+  state: string | null
+): Promise<{ provider: "google" | "github"; redirectOrigin: string } | null> {
+  if (!state || !state.includes(".")) return null;
+  try {
+    const [encoded, providedSig] = state.split(".");
+    if (!encoded || !providedSig) return null;
+    const secret = await getSigningSecret();
+    const expectedSig = crypto
+      .createHmac("sha256", secret)
+      .update(encoded)
+      .digest("base64url");
+    const a = Buffer.from(providedSig);
+    const b = Buffer.from(expectedSig);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+    const parsed = JSON.parse(
+      Buffer.from(encoded, "base64url").toString("utf-8")
+    ) as { provider?: string; redirectOrigin?: string; exp?: number };
+    if (!parsed.exp || Date.now() > parsed.exp) return null;
+    if (parsed.provider !== "google" && parsed.provider !== "github") {
+      return null;
+    }
+    return {
+      provider: parsed.provider,
+      redirectOrigin: parsed.redirectOrigin || "/",
     };
   } catch {
     return null;

@@ -4,7 +4,6 @@ import {
   authenticateUser,
   createSessionToken,
 } from "@/lib/auth";
-import { writeRuntimeSettings } from "@/lib/settings-storage";
 
 export async function POST(req: NextRequest) {
   try {
@@ -14,13 +13,9 @@ export async function POST(req: NextRequest) {
       password: String(body?.password || ""),
     });
 
-    const operatorDisplay = user.role
-      ? `${user.name} (${user.role})`
-      : user.name;
-    await writeRuntimeSettings({ operatorName: operatorDisplay });
     const token = await createSessionToken(user);
 
-    const res = NextResponse.json({ user });
+    const res = NextResponse.json({ user, token });
     res.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",

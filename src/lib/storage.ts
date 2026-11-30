@@ -1,5 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { audioDelete, isPostgresEnabled, kvGet, kvSet } from "@/lib/db";
+import { ensureEnvLoaded, resolveAppRoot } from "@/lib/env-loader";
 import { getInitialSeedHandovers } from "@/lib/seed-data";
 import {
   HandoverRecord,
@@ -8,9 +10,10 @@ import {
 } from "@/types/handover";
 
 export function getHandoversFilePath(): string {
+  ensureEnvLoaded();
   return (
     process.env.HANDOVER_DATA_PATH ||
-    path.join(process.cwd(), "data", "handovers.json")
+    path.join(resolveAppRoot(), "data", "handovers.json")
   );
 }
 
@@ -40,6 +43,15 @@ async function withWriteLock<T>(fn: () => Promise<T>): Promise<T> {
 }
 
 export async function ensureHandoversFile(): Promise<string> {
+  if (isPostgresEnabled()) {
+    const existing = await kvGet<HandoverRecord[]>("handovers");
+    if (!existing.found) {
+      const seeded = getInitialSeedHandovers();
+      await kvSet("handovers", seeded);
+    }
+    return "postgres://bolke_kv/handovers";
+  }
+
   const filePath = getHandoversFilePath();
   const dir = path.dirname(filePath);
   await fs.mkdir(dir, { recursive: true });
@@ -55,6 +67,16 @@ export async function ensureHandoversFile(): Promise<string> {
 }
 
 export async function readHandovers(): Promise<HandoverRecord[]> {
+  if (isPostgresEnabled()) {
+    const res = await kvGet<HandoverRecord[]>("handovers");
+    if (res.found && Array.isArray(res.value)) {
+      return res.value;
+    }
+    const seeded = getInitialSeedHandovers();
+    await kvSet("handovers", seeded);
+    return seeded;
+  }
+
   const filePath = await ensureHandoversFile();
   try {
     const raw = await fs.readFile(filePath, "utf-8");
@@ -71,6 +93,11 @@ export async function readHandovers(): Promise<HandoverRecord[]> {
 }
 
 export async function writeHandovers(records: HandoverRecord[]): Promise<void> {
+  if (isPostgresEnabled()) {
+    await kvSet("handovers", records);
+    return;
+  }
+
   const filePath = await ensureHandoversFile();
   await fs.writeFile(filePath, JSON.stringify(records, null, 2), "utf-8");
 }
@@ -245,12 +272,16 @@ export async function deleteHandover(handoverId: string): Promise<boolean> {
 
     if (target.audioUrl && target.audioUrl.startsWith("/api/audio/")) {
       const safeName = path.basename(target.audioUrl);
-      const audioPath = path.join(
-        path.dirname(getHandoversFilePath()),
-        "audio",
-        safeName
-      );
-      await fs.unlink(audioPath).catch(() => undefined);
+      if (isPostgresEnabled()) {
+        await audioDelete(safeName).catch(() => undefined);
+      } else {
+        const audioPath = path.join(
+          path.dirname(getHandoversFilePath()),
+          "audio",
+          safeName
+        );
+        await fs.unlink(audioPath).catch(() => undefined);
+      }
     }
 
     const remaining = records.filter((h) => h.id !== handoverId);
